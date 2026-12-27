@@ -1,0 +1,1048 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-title" content="UnderTow">
+  <meta name="theme-color" content="#121212">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <title>UnderTow</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 200' fill='none' stroke-linecap='round'><rect width='200' height='200' rx='44' fill='%23121212'/><path d='M34 86C30 140 66 178 114 172C162 166 178 108 140 92C108 79 80 100 88 126' transform='translate(0 -28)' stroke='%231ED760' stroke-width='28'/><circle cx='124' cy='100' r='20' fill='%23FF8A1F'/></svg>">
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;500;700&display=swap" rel="stylesheet">
+  <style>
+:root{color-scheme:dark;--bg:#121212;--panel:#1E1E1E;--line:#3A3A3A;--text:#F5F5F5;--muted:#B3B3B3;--mint:#1ED760;--sun:#1ED760;--danger:#FF7A85;--go:#FF8A1F}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px/1.45 "Bricolage Grotesque",system-ui,sans-serif;padding:24px 32px}
+header{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:center;padding-bottom:16px;border-bottom:1px solid var(--line);margin-bottom:24px}
+h1{margin:0;font-size:22px}h2{margin:0 0 4px;font-size:26px}h3{margin:16px 0 6px;font-size:15px}
+.brand-sub,.section-lead,.hint{color:var(--muted)}.hint{font-size:13px}
+.auth-bar,.row,.chips{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.row>.col{flex:1;min-width:190px}.chips{margin:6px 0 12px}
+.layout{display:grid;grid-template-columns:340px minmax(0,1fr);gap:32px;align-items:start}
+aside{display:flex;flex-direction:column;gap:12px;position:sticky;top:16px}aside h2{font-size:22px}
+.stage{margin:0 auto 0 0;background:var(--mint);color:var(--bg);border-radius:6px;padding:12px 16px}
+.stage strong{font-size:30px;margin-right:6px}.stage small{display:block}
+.stage.s1{width:100%}.stage.s2{width:85%;background:#D9F0EC}.stage.s3{width:70%;background:var(--sun)}
+details summary{cursor:pointer;min-height:32px}#rejectList{max-height:220px;overflow:auto;padding-left:18px;color:var(--muted)}
+input[type=text],input[type=password],input[type=number],textarea,select{width:100%;min-height:40px;background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:8px 12px;font:inherit}
+.auth-bar input[type=text]{width:190px}.row>input{flex:1;width:auto}
+input[type=checkbox]{accent-color:var(--sun)}label{display:block;margin:12px 0 4px;color:var(--muted)}
+button{min-height:40px;padding:8px 16px;border-radius:8px;border:1px solid var(--sun);background:var(--sun);color:var(--bg);font:700 14px "Bricolage Grotesque",system-ui,sans-serif;cursor:pointer}
+button:disabled{opacity:.4;cursor:not-allowed}:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+button.secondary,button.ai-btn,.chip{background:transparent;color:var(--text);border-color:var(--mint);font-weight:500}
+button.ai-btn{background:var(--mint);color:var(--bg);font-weight:700}
+.chip{border-radius:22px;min-height:36px}.chip.selected{background:var(--mint);color:var(--bg)}.chip.ai.selected{background:var(--sun);border-color:var(--sun)}
+button.danger{background:none;border:0;color:var(--muted);font-weight:500;padding:8px}button.danger:hover{color:var(--danger)}
+.badge{padding:5px 10px;border:1px solid var(--line);border-radius:22px}.badge.ok{color:var(--sun)}
+.stepper{display:flex;flex-wrap:wrap;gap:4px;border-bottom:1px solid var(--line);margin-bottom:20px}
+.step-btn{background:none;border:0;border-bottom:3px solid transparent;border-radius:0;color:var(--muted);font-weight:500}
+.step-btn.active{color:var(--text);border-bottom-color:var(--sun);font-weight:700}
+.step-panel{display:none}.step-panel.active{display:block}
+.box,.ai-box{border:1px solid var(--line);border-radius:10px;padding:16px;margin:12px 0 18px}.ai-box{background:var(--panel)}
+.summary-strip,.status{margin-top:14px;padding:10px 14px;border:1px solid var(--line);border-radius:8px;word-break:break-word}.summary-pill{color:var(--sun);font-weight:700;margin-right:8px}
+.status a{color:var(--sun)}
+.ai-justifications{display:none;margin-top:12px;padding:12px;border-top:1px solid var(--line)}.ai-justifications.err{background:#FFE3C2;color:#5A2E00;border-radius:8px}
+.tag{display:inline-flex;gap:6px;border:1px solid var(--danger);color:var(--danger);border-radius:22px;padding:4px 10px;margin:4px 4px 0 0}
+.dropzone{border:1.5px dashed var(--mint);border-radius:10px;padding:14px;text-align:center;color:var(--muted);cursor:pointer;margin-top:12px}.dropzone.drag{background:var(--line)}
+#imgPreview{max-height:120px;display:none;margin-top:8px}
+.table-wrap{margin-top:14px;overflow-x:auto}table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:8px;border-bottom:1px solid var(--line)}th{color:var(--muted);font-weight:500}
+.wizard-nav{display:flex;justify-content:space-between;gap:8px;margin-top:24px;flex-wrap:wrap}
+@media(max-width:900px){body{padding:16px}.layout{grid-template-columns:1fr}aside{position:static}}
+body{max-width:1100px;margin:0 auto}
+.hero{font-size:40px;margin-bottom:8px}
+.promptbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:10px;margin-top:16px}
+.promptbar textarea{flex:1;min-width:240px;width:auto;border:0;font-size:19px;resize:vertical}
+.promptbar .dropzone{margin:0;padding:10px 14px}
+.under{margin-top:8px}.under input[type=password]{width:250px}.under .hint{flex:1}
+.cols{display:flex;flex-wrap:wrap;gap:40px;align-items:flex-start;margin-top:16px}
+.cols>.ai-justifications{flex:1 1 300px;margin:0}.refine{flex:2 1 420px;min-width:0}
+.ai-justifications ul{list-style:none;padding:0}.ai-justifications li{padding:8px 0;border-bottom:1px solid var(--line)}.ai-justifications li strong{display:block;font-size:17px}
+#step-3 table{font-size:13px;line-height:1.25}#step-3 th,#step-3 td{padding:2px 8px}
+#step-3 td button.danger{min-height:24px;padding:1px 6px;font-size:12px}
+#step-3 td:last-child{white-space:nowrap}#step-3 th:last-child{width:170px!important}
+.stepper{gap:0;border:0}.step-btn{flex:1 1 180px;display:flex;gap:10px;align-items:center;text-align:left;border-bottom:4px solid var(--line);padding:10px 8px}
+.step-btn b{display:grid;place-items:center;width:32px;height:32px;flex:none;border-radius:50%;border:2px solid var(--line)}
+.step-btn small{display:block;font-weight:400;font-size:12px}
+.step-btn.done{border-bottom-color:var(--mint);color:var(--text)}.step-btn.done b{background:var(--mint);border-color:var(--mint);color:#121212}
+.step-btn.active{border-bottom-color:var(--mint)}.step-btn.active b{border-color:var(--mint);color:var(--mint)}
+.gobar{position:sticky;bottom:0;display:flex;gap:16px;align-items:center;background:var(--bg);border-top:1px solid var(--line);padding:12px 0;z-index:5}
+.gobar .status{flex:1;margin:0}
+#goBtn{background:var(--go);border-color:var(--go);color:#121212;font-size:18px;min-height:56px;padding:0 34px;border-radius:30px}
+footer{display:flex;flex-wrap:wrap;gap:8px;margin-top:32px;opacity:.75}
+footer input[type=text],footer input[type=password]{width:220px}footer input,footer button{min-height:30px;font-size:12px;padding:4px 10px}
+footer button{background:none;color:var(--muted);border-color:var(--line);font-weight:400}
+.res button{display:block;margin-top:4px;width:100%;text-align:left}
+.src{display:grid;grid-template-columns:80px 1fr 130px;gap:10px;align-items:center;padding:14px 0;border-bottom:1px solid var(--line)}
+.src label{margin:0;font-weight:700;color:var(--text)}.src .res{grid-column:2/-1;margin:0}.src .res:empty{display:none}
+.timeline{position:relative;height:36px;margin:8px 0 0}
+.rail{position:absolute;top:15px;left:0;right:0;height:6px;border-radius:3px;background:var(--line)}.rail.plage{background:var(--mint)}
+.timeline input{position:absolute;inset:0;width:100%;margin:0;background:none;appearance:none;-webkit-appearance:none;pointer-events:none}
+.timeline input::-webkit-slider-thumb{-webkit-appearance:none;width:24px;height:24px;border-radius:50%;background:var(--text);border:4px solid var(--mint);pointer-events:auto;cursor:grab}
+.timeline input::-moz-range-thumb{width:16px;height:16px;border-radius:50%;background:var(--text);border:4px solid var(--mint);pointer-events:auto;cursor:grab}
+.timeline input:disabled{opacity:.3}.bornes{display:flex;justify-content:space-between;color:var(--muted)}.bornes strong{color:var(--text);font-size:18px}
+#step-3 .box .row{align-items:flex-start}#publishMode,#playlistName,#existingPlaylistSelect{height:42px;line-height:24px}
+.brand{display:flex;gap:14px;align-items:center}.brand h1{font-size:34px;letter-spacing:-.02em;line-height:1}.brand h1 span{color:var(--mint)}
+.depth{display:flex;gap:14px;align-items:center}
+.depth input{writing-mode:vertical-lr;height:180px;width:28px;accent-color:var(--go)}
+.depth ol{height:180px;margin:0;padding:0;list-style:none;display:flex;flex-direction:column;justify-content:space-between;font-weight:700}
+.depth>div{flex:1;padding-left:12px}.depth strong{font-size:18px}
+@media(max-width:600px){
+body{padding:calc(12px + env(safe-area-inset-top)) 12px 0}
+input,select,textarea,#clientId,#geminiKey{font-size:16px!important}
+button{min-height:44px}.brand h1{font-size:26px}.brand svg{width:48px;height:48px}.hero{font-size:28px}
+.auth-bar,header{gap:8px}#langue{margin-left:0!important}
+.stepper{display:grid;grid-template-columns:repeat(4,1fr);flex-wrap:nowrap}
+.step-btn{flex-direction:column;gap:4px;text-align:center;padding:6px 2px;font-size:12px;min-width:0}.step-btn small{display:none}
+.promptbar textarea{min-width:100%}.promptbar .dropzone,.promptbar button{flex:1}
+.under input,.under input[type=password]{width:100%}.cols{gap:12px}.cols>.ai-justifications,.refine{flex:1 1 100%}
+.src{grid-template-columns:1fr auto}.src label{grid-column:1/-1}.src .res{grid-column:1/-1}
+#depthBox>div{width:100%!important;flex:1 1 100%}.depth{gap:8px}.depth ol{font-size:13px}.depth>div{padding-left:4px;min-width:0}
+#step-3 th:nth-child(3),#step-3 td:nth-child(3){display:none}#step-3 th:last-child{width:auto!important}
+#step-3 td{padding:2px 4px}#step-3 td button.danger{min-height:36px}#step-3 td:last-child{white-space:nowrap;width:1%}
+.wizard-nav .row{margin-left:auto}
+.gobar{flex-direction:column;align-items:stretch;gap:6px;padding:8px 0 calc(8px + env(safe-area-inset-bottom))}
+.gobar .status{font-size:12px;padding:6px 10px;max-height:56px;overflow:auto}#goBtn{min-height:48px}
+footer input[type=text],footer input[type=password]{width:100%}footer input,footer button{min-height:40px}
+footer{padding-bottom:12px}
+}
+</style>
+</head>
+<body>
+<div class="app-shell">
+  <header>
+    <div class="brand">
+      <svg width="64" height="64" viewBox="0 0 200 200" fill="none" stroke-linecap="round" aria-hidden="true"><path d="M24 52q19-18 38 0t38 0t38 0t38 0" stroke="#F5F5F5" stroke-width="10"/><path d="M34 86C30 140 66 178 114 172C162 166 178 108 140 92C108 79 80 100 88 126" stroke="#1ED760" stroke-width="20"/><circle cx="124" cy="128" r="13" fill="#FF8A1F"/></svg>
+      <div>
+        <h1>Under<span>Tow</span></h1>
+        <div class="brand-sub">Music from beneath the surface.</div>
+      </div>
+    </div>
+    <select id="langue" aria-label="Langue / Language" onchange="changerLangue(this.value)" style="width:110px;margin-left:auto"><option value="fr">Français</option><option value="en">English</option></select>
+  <button id="authBtn" onclick="accessToken ? deconnecterSpotify() : connecterSpotify()">Connexion Spotify</button>
+  </header>
+
+  <div>
+  <main>
+    <nav class="stepper" aria-label="Parcours en 4 étapes"><button class="step-btn active" onclick="goStep(0)"><b>1</b><span>Ambiance<small>Décrire et choisir les styles</small></span></button><button class="step-btn" onclick="goStep(1)"><b>2</b><span>Sources<small>Artiste, album, titre, période</small></span></button><button class="step-btn" onclick="goStep(2)"><b>3</b><span>Filtres<small>Exclusions et anti-IA</small></span></button><button class="step-btn" onclick="goStep(3)"><b>4</b><span>Playlist<small>Vérifier et publier</small></span></button></nav>
+
+    <!-- ÉTAPE 1 -->
+    <section id="step-0" class="step-panel active">
+      <h2 class="hero">Qu'est-ce qu'on écoute ?</h2>
+      <p class="section-lead">Décris une scène ou dépose une image pour obtenir des styles justifiés, puis affine avec les chips.</p>
+
+      <div class="promptbar">
+        <textarea id="aiPrompt" rows="2" aria-label="Ambiance ou scène" placeholder="Ex : road trip de nuit sous la pluie, mélancolique mais hypnotique"></textarea>
+        <div id="dropzone" class="dropzone" onclick="document.getElementById('aiImageInput').click()">Ajouter une image
+          <input type="file" id="aiImageInput" accept="image/*" style="display:none" onchange="handleImageFile(this.files[0])">
+          <div><img id="imgPreview" alt="Aperçu"></div>
+        </div>
+        <button type="button" onclick="lancerAssistantIA()">Analyser</button>
+      </div>
+      <div class="row under">
+        <div class="hint" id="aiResultHint">Sans clé Gemini : analyse locale.</div>
+        <button type="button" class="secondary" onclick="clearAiImage()">Retirer l'image</button>
+        <button type="button" class="secondary" id="localFallbackBtn" style="display:none" onclick="appliquerRepliLocal()">Repli local immédiat</button>
+      </div>
+      <div class="cols">
+      <div id="aiJustifications" class="ai-justifications"></div>
+      <div class="refine">
+      <div id="styleCategories"></div>
+
+      <div class="row" style="margin-top:14px">
+        <div class="col">
+          <label>Mot-clé / style personnalisé</label>
+          <input type="text" id="customStyleInput" placeholder="Ex: math rock, dub techno, dark folk" onkeydown="if(event.key==='Enter') ajouterStylePerso()">
+        </div>
+        <div style="align-self:flex-end">
+          <button class="secondary" onclick="ajouterStylePerso()">Ajouter</button>
+        </div>
+      </div>
+
+      <div class="summary-strip">
+        <span class="summary-pill mono-num"><span id="selectedCount">0</span> actifs</span>
+        <span id="selectedStylesSummary" style="color:var(--muted)">—</span>
+      </div>
+      </div>
+      </div>
+    </section>
+
+    <!-- ÉTAPE 2 -->
+    <section id="step-1" class="step-panel">
+      <h2>Tes sources</h2>
+      <p class="section-lead">Ajoute un artiste, un album ou un titre précis (connexion Spotify requise). Les albums et titres choisis entrent en premier dans la playlist.</p>
+      <div class="src"><label for="q_artist">Artiste</label>
+        <input type="text" id="q_artist" placeholder="Ex : Radiohead" onkeydown="if(event.key==='Enter') chercherSource('artist')">
+        <button class="secondary" onclick="chercherSource('artist')">Rechercher</button>
+        <div id="r_artist" class="res"></div><div id="includeArtistTags" class="chips res"></div></div>
+      <div class="src"><label for="q_album">Album</label>
+        <input type="text" id="q_album" placeholder="Ex : OK Computer" onkeydown="if(event.key==='Enter') chercherSource('album')">
+        <button class="secondary" onclick="chercherSource('album')">Rechercher</button>
+        <div id="r_album" class="res"></div><div id="albumTags" class="chips res"></div></div>
+      <div class="src"><label for="q_track">Titre</label>
+        <input type="text" id="q_track" placeholder="Ex : Paranoid Android" onkeydown="if(event.key==='Enter') chercherSource('track')">
+        <button class="secondary" onclick="chercherSource('track')">Rechercher</button>
+        <div id="r_track" class="res"></div><div id="trackTags" class="chips res"></div></div>
+      <h3 id="periodeTitre">Période</h3>
+      <label class="any"><input type="checkbox" id="anyTime" onchange="majPeriode()"> Anytime (aucune restriction d'année)</label>
+      <div class="timeline"><div class="rail"></div><div class="rail plage" id="plage"></div>
+        <input type="range" id="yearMin" aria-label="Année de début" min="1950" max="2026" value="1985" oninput="majPeriode('min')">
+        <input type="range" id="yearMax" aria-label="Année de fin" min="1950" max="2026" value="2026" oninput="majPeriode('max')">
+      </div>
+      <div class="bornes"><span>1950</span><strong id="periodeTexte">1985 – 2026</strong><span>2026</span></div>
+    </section>
+
+    <!-- ÉTAPE 3 -->
+    <section id="step-2" class="step-panel">
+      <h2>Exclusions &amp; filtre anti-IA</h2>
+      <p class="section-lead">Applique tes garde-fous avant la génération : artistes bannis, likés, explicites, diversité et motifs IA heuristiques.</p>
+
+      <div class="row" style="align-items:flex-start">
+        <div class="col">
+          <label>Artistes bannis</label>
+          <div class="row">
+            <input type="text" id="bannedInput" placeholder="Ex: Metallica" onkeydown="if(event.key==='Enter') ajouterBanni()">
+            <button class="secondary" onclick="ajouterBanni()">+</button>
+          </div>
+          <div id="bannedTags" style="margin-top:8px"></div>
+        </div>
+        <div class="col">
+          <label>Motifs / labels suspects IA (cliquables)</label>
+          <div id="aiChips" class="chips"></div>
+          <div class="row">
+            <input type="text" id="aiInput" placeholder="Ajouter un motif IA..." onkeydown="if(event.key==='Enter') ajouterAiPattern()">
+            <button class="secondary" onclick="ajouterAiPattern()">+</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="box">
+        <label style="margin-top:0"><input type="checkbox" id="excludeExplicit" checked> Exclure les titres Explicit</label>
+        <label><input type="checkbox" id="excludeExisting" checked> Exclure mes titres likés</label>
+        <label><input type="checkbox" id="excludeAiHeuristic" checked> Appliquer le filtre anti-IA (heuristique titre/album/motifs)</label>
+        <label><input type="checkbox" id="uniqueArtist"> Un seul titre par artiste principal (anti-doublon artiste)</label>
+        <label><input type="checkbox" id="uniqueAlbum"> Un seul titre par album (anti-doublon album)</label>
+        <div class="hint">Spotify n'expose aucun flag officiel IA : ce filtre bloque les motifs sélectionnés + tout titre marqué « IA » dans l'aperçu. Combiner artiste unique et album unique peut réduire le volume sous la cible si peu de styles sont actifs.</div>
+      </div>
+
+      <div class="row">
+        <button class="secondary" onclick="chargerLikes()">Indexer mes titres likés</button>
+      </div>
+    </section>
+
+    <!-- ÉTAPE 4 -->
+    <section id="step-3" class="step-panel">
+      <h2>Aperçu (<span id="trackCount" class="mono-num">0</span> titres) &amp; publication</h2>
+      <p class="section-lead">Vérifie la sélection, retire ou marque les suspects IA, puis crée ou mets à jour ta playlist via <code>/items</code>.</p>
+
+      <div class="box row" id="depthBox">
+        <div style="width:230px"><label for="targetCount" style="margin-top:0">Taille de la playlist (nombre de titres)</label>
+          <select id="targetCount" onchange="updateSummaryStrip()"><option>10</option><option>20</option><option>30</option><option>40</option><option>50</option><option>60</option><option>70</option><option>80</option><option>90</option><option selected>100</option><option>110</option><option>120</option><option>130</option><option>140</option><option>150</option><option>160</option><option>170</option><option>180</option><option>190</option><option>200</option></select></div>
+        <div class="col"><label for="depth" style="margin-top:0">Profondeur de recherche</label><div class="depth"><input type="range" id="depth" min="1" max="5" value="3" oninput="majProfondeur()"><ol><li>Surface</li><li>Snorkeling</li><li>Plongée</li><li>Grand bleu</li><li>Abysses</li></ol><div aria-live="polite"><strong id="depthTag"></strong><div class="hint" id="depthRange"></div></div></div></div>
+      </div>
+
+      <div class="box">
+        <div class="row">
+          <div class="col">
+            <label style="margin-top:0">Action</label>
+            <select id="publishMode" onchange="togglePlaylistSelect()">
+              <option value="create">Créer une nouvelle playlist</option>
+              <option value="update">Mettre à jour une playlist existante</option>
+            </select>
+          </div>
+          <div class="col" id="createNameBox">
+            <label style="margin-top:0">Nom de la nouvelle playlist</label>
+            <input type="text" id="playlistName" value="Ma Playlist Sur-Mesure">
+          </div>
+          <div class="col" id="updateSelectBox" style="display:none">
+            <label style="margin-top:0">Playlist existante</label>
+            <div class="row">
+              <select id="existingPlaylistSelect"><option value="">-- Charger playlists --</option></select>
+              <button class="secondary" onclick="chargerListePlaylists()">↻</button>
+            </div>
+          </div>
+        </div>
+        <div class="row" style="margin-top:12px">
+          <label style="margin:0"><input type="checkbox" id="playlistPublic"> Publique</label>
+          <label style="margin:0" id="replaceBox"><input type="checkbox" id="replaceExistingItems"> Remplacer le contenu existant (sinon ajouter)</label>
+        </div>
+      </div>
+
+      <div class="row">
+        <button onclick="publierPlaylist()">Publier / Mettre à jour Spotify</button>
+        <button class="secondary" onclick="melangerApercu()">Mélanger</button>
+        <button class="secondary" onclick="exporterCSV()">Exporter CSV</button>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th style="width:56px">#</th><th>Titre — Artiste</th><th style="width:86px">Année</th><th style="width:130px">Actions</th></tr>
+          </thead>
+          <tbody id="trackList"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <div class="wizard-nav">
+      <button class="secondary" id="prevBtn" onclick="goStep(currentStep - 1)">← Précédent</button>
+      <div class="row">
+        <button id="nextBtn" onclick="goStep(currentStep + 1)">Suivant →</button>
+      </div>
+    </div>
+    <div class="gobar"><div class="status" id="statusMsg" role="status">Prêt.</div><button id="goBtn" onclick="lancerGeneration()">Générer la playlist</button></div>
+  </main>
+  </div>
+</div>
+
+<footer>
+  <input type="text" id="clientId" aria-label="Spotify Client ID" placeholder="Spotify Client ID" oninput="localStorage.setItem('sp_client_id', this.value.trim())">
+  <input type="password" id="geminiKey" aria-label="Clé API Gemini" placeholder="Clé API Gemini (optionnelle)" oninput="localStorage.setItem('gemini_api_key', this.value.trim())">
+  <button onclick="diagSpotify()">Diag</button>
+  <button onclick="document.getElementById('importJson').click()">Importer</button>
+  <input type="file" id="importJson" accept=".json" style="display:none" onchange="importerRegles(event)">
+  <button onclick="exporterRegles()">Export JSON</button>
+</footer>
+
+<script>
+  const REDIRECT_URI = window.location.origin + window.location.pathname;
+  const SCOPES = "playlist-read-private playlist-read-collaborative playlist-modify-public playlist-modify-private user-library-read";
+
+  const STYLE_CATEGORIES = {"Rock": ["rock alternatif", "indie rock", "classic rock", "rock psychédélique", "rock progressif", "garage rock", "grunge", "post-punk", "punk rock", "shoegaze", "post-rock", "math rock", "stoner rock", "britpop"], "Metal": ["heavy metal", "thrash metal", "doom metal", "black metal", "death metal", "metalcore", "post-metal", "nu metal"], "Pop": ["pop", "indie pop", "dream pop", "synthpop", "art pop", "electropop", "britpop 90s", "city pop", "k-pop", "j-pop", "power pop", "chamber pop"], "Électronique": ["synthwave", "house", "deep house", "techno", "dub techno", "trance", "drum and bass", "dubstep", "ambient", "downtempo", "trip hop", "idm", "electro", "french touch", "breakbeat", "uk garage", "chillwave", "lo-fi"], "Hip-hop & R&B": ["hip hop", "rap français", "boom bap", "trap", "jazz rap", "drill", "r&b", "neo soul", "contemporary r&b", "grime"], "Soul, Funk & Disco": ["soul", "funk", "disco", "motown", "northern soul", "boogie", "gospel", "acid jazz", "nu disco"], "Jazz & Blues": ["jazz", "bebop", "cool jazz", "jazz fusion", "swing", "vocal jazz", "nu jazz", "blues", "delta blues", "blues rock"], "Folk & Country": ["folk", "indie folk", "dark folk", "singer-songwriter", "country", "alt country", "bluegrass", "americana", "celtic"], "Francophone": ["chanson française", "variété française", "pop française", "rock français", "nouvelle scène française", "pop belge"], "Monde & Latino": ["reggae", "dub", "ska", "dancehall", "afrobeat", "amapiano", "highlife", "bossa nova", "samba", "salsa", "cumbia", "reggaeton", "tango", "flamenco", "raï", "fado"], "Classique & Ambiances": ["classique", "baroque", "piano solo", "néo-classique", "opéra", "musique de film", "cinematic", "chillout", "acoustique", "instrumental", "easy listening"]};
+
+  const PRESET_AI = [
+    "ai generated", "ai cover", "ai version", "suno", "udio", "botnik", "neural", "synth ai", "vocaloid ai"
+  ];
+
+  const GEMINI_MODELS = ["gemini-2.5-flash", "gemini-2.0-flash", "gemini-flash-latest"];
+
+  let currentStep = 0;
+  let selectedStyles = new Set();
+  let customStyles = new Set();
+  let includedArtists = [];
+  let bannedArtists = ["Metallica"];
+  let activeAiPatterns = new Set(PRESET_AI);
+  let currentTracks = [];
+  let existingTrackKeys = new Set();
+  let likesIndexes = false;
+  let picks = [], trouves = [], enCours = false, stopDemande = false;
+  const anneeCourante = new Date().getFullYear();
+  for (const id of ["yearMin", "yearMax"]) document.getElementById(id).max = anneeCourante;
+  document.getElementById("yearMax").value = anneeCourante;
+  document.querySelector(".bornes span:last-child").textContent = anneeCourante;
+  function majPeriode(bouge) {
+    const a = document.getElementById("yearMin"), b = document.getElementById("yearMax");
+    if (+a.value > +b.value) { if (bouge === "max") a.value = b.value; else b.value = a.value; }
+    const tout = document.getElementById("anyTime").checked;
+    a.disabled = b.disabled = tout;
+    const pct = v => (v - 1950) / (+b.max - 1950) * 100;
+    const pl = document.getElementById("plage");
+    pl.style.left = (tout ? 0 : pct(a.value)) + "%";
+    pl.style.right = (tout ? 0 : 100 - pct(b.value)) + "%";
+    document.getElementById("periodeTexte").textContent = tout ? "Anytime" : `${a.value} – ${b.value}`;
+  }
+  async function lancerGeneration() {
+    if (enCours) { stopDemande = true; return; }
+    const b = document.getElementById("goBtn");
+    enCours = true; stopDemande = false; b.textContent = "Arrêter";
+    try { await genererEtAllerApercu(); }
+    catch (e) { setStatus(`Erreur : ${e.message}`); }
+    finally { enCours = false; b.textContent = "Générer la playlist"; }
+  }
+  async function chercherSource(type) {
+    const q = document.getElementById("q_" + type).value.trim();
+    if (!q) return;
+    if (!accessToken) return setStatus("Connecte Spotify pour rechercher.");
+    try {
+      const data = await spotifyFetch(`https://api.spotify.com/v1/search?type=${type}&limit=6&q=${encodeURIComponent(q)}`);
+      trouves = (data[type + "s"]?.items || []).filter(Boolean).map(x => ({ type, data: x, label: x.name + (x.artists ? " – " + x.artists[0].name : "") }));
+      document.getElementById("r_" + type).innerHTML = trouves.map((r, i) => `<button class="secondary" onclick="ajouterSource(${i})">+ ${escapeHtml(r.label)}</button>`).join("") || "Aucun résultat.";
+    } catch (e) { setStatus(`Recherche impossible : ${e.message}`); }
+  }
+  function ajouterSource(i) {
+    const r = trouves[i];
+    if (r.type === "artist") { if (!includedArtists.includes(r.data.name)) includedArtists.push(r.data.name); renderChips(); }
+    else if (!picks.some(p => p.data.id === r.data.id)) picks.push(r);
+    document.getElementById("r_" + r.type).innerHTML = "";
+    document.getElementById("q_" + r.type).value = "";
+    renderPicks();
+  }
+  function retirerSource(i) { picks.splice(i, 1); renderPicks(); }
+  function renderPicks() {
+    for (const type of ["album", "track"]) document.getElementById(type + "Tags").innerHTML = picks.map((p, i) => p.type === type ? `<button class="chip" onclick="retirerSource(${i})">${escapeHtml(p.label)} ✕</button>` : "").join("");
+  }
+  let userPlaylists = [];
+  let aiImageDataUrl = null;
+  let aiImageMime = null;
+  let lastAiContext = { promptText: "", hasImage: false };
+  let accessToken = sessionStorage.getItem("sp_access_token") || null;
+
+  function goStep(n) {
+    currentStep = Math.max(0, Math.min(3, n));
+    document.querySelectorAll(".step-btn").forEach((b, i) => {
+      b.classList.toggle("active", i === currentStep);
+      b.classList.toggle("done", i < currentStep);
+    });
+    document.querySelectorAll(".step-panel").forEach((p, i) => p.classList.toggle("active", i === currentStep));
+        document.getElementById("prevBtn").disabled = currentStep === 0;
+    document.getElementById("nextBtn").style.display = currentStep === 3 ? "none" : "inline-block";
+    if (currentStep === 3 && accessToken && !userPlaylists.length) chargerListePlaylists().catch(() => {});
+  }
+
+  function togglePlaylistSelect() {
+    const isUpdate = document.getElementById("publishMode").value === "update";
+    document.getElementById("createNameBox").style.display = isUpdate ? "none" : "block";
+    document.getElementById("updateSelectBox").style.display = isUpdate ? "block" : "none";
+    document.getElementById("replaceBox").style.display = isUpdate ? "inline-flex" : "none";
+    if (isUpdate && accessToken && !userPlaylists.length) chargerListePlaylists().catch(() => {});
+  }
+
+  const dz = document.getElementById("dropzone");
+  dz.addEventListener("dragover", e => { e.preventDefault(); dz.classList.add("drag"); });
+  dz.addEventListener("dragleave", () => dz.classList.remove("drag"));
+  dz.addEventListener("drop", e => {
+    e.preventDefault();
+    dz.classList.remove("drag");
+    const f = e.dataTransfer.files?.[0];
+    if (f && f.type.startsWith("image/")) handleImageFile(f);
+  });
+
+  function handleImageFile(file) {
+    if (!file) return;
+    aiImageMime = file.type || "image/jpeg";
+    const reader = new FileReader();
+    reader.onload = e => {
+      aiImageDataUrl = e.target.result;
+      const img = document.getElementById("imgPreview");
+      img.src = aiImageDataUrl;
+      img.style.display = "inline-block";
+      setStatus(`Image chargée : ${file.name}`);
+    };
+    reader.readAsDataURL(file);
+  }
+
+  function clearAiImage() {
+    aiImageDataUrl = null;
+    aiImageMime = null;
+    const img = document.getElementById("imgPreview");
+    img.src = "";
+    img.style.display = "none";
+    document.getElementById("aiImageInput").value = "";
+  }
+
+  function renderJustifications(note, reasonsObj, isError = false) {
+    const box = document.getElementById("aiJustifications");
+    box.classList.toggle("err", isError);
+    const entries = Object.entries(reasonsObj || {});
+    if (!note && !entries.length) {
+      box.style.display = "none";
+      box.innerHTML = "";
+      return;
+    }
+    const itemsHtml = entries
+      .map(([k, v]) => `<li><strong>${escapeHtml(k)}</strong> : ${escapeHtml(String(v))}</li>`)
+      .join("");
+    box.innerHTML = `${note ? `<div style="margin-bottom:4px;"><strong>${isError ? "Erreur" : "Synthèse"} :</strong> ${escapeHtml(note)}</div>` : ""}${itemsHtml ? `<ul>${itemsHtml}</ul>` : ""}`;
+    box.style.display = "block";
+  }
+
+  async function analyserPaletteLocale(dataUrl) {
+    return new Promise(resolve => {
+      const img = new Image();
+      img.onload = () => {
+        const c = document.createElement("canvas");
+        c.width = 40; c.height = 40;
+        const ctx = c.getContext("2d");
+        ctx.drawImage(img, 0, 0, 40, 40);
+        const data = ctx.getImageData(0, 0, 40, 40).data;
+        let r = 0, g = 0, b = 0, count = 0;
+        for (let i = 0; i < data.length; i += 4) { r += data[i]; g += data[i+1]; b += data[i+2]; count++; }
+        r /= count; g /= count; b /= count;
+        const lum = 0.299 * r + 0.587 * g + 0.114 * b;
+        const out = [];
+        if (lum < 85) ["nocturne", "coldwave", "darkwave", "trip-hop", "ambient"].forEach(s => out.push([s, `Image sombre (luminosité ${Math.round(lum)}/255)`]));
+        else if (lum > 175) ["chill", "dream pop", "bossa nova", "indie folk", "jangle pop"].forEach(s => out.push([s, `Image lumineuse (luminosité ${Math.round(lum)}/255)`]));
+        else ["indie rock", "shoegaze", "downtempo"].forEach(s => out.push([s, `Contraste modéré (luminosité ${Math.round(lum)}/255)`]));
+        if (r > b + 25) ["soleil", "funk", "afrobeat", "synthwave"].forEach(s => out.push([s, "Dominante de tons chauds dans l'image"]));
+        if (b > r + 25) ["pluie", "dub techno", "melancolique", "minimal techno"].forEach(s => out.push([s, "Dominante de tons froids/bleus dans l'image"]));
+        resolve(out);
+      };
+      img.onerror = () => resolve([]);
+      img.src = dataUrl;
+    });
+  }
+
+  async function appelerGemini(apiKey, parts) {
+    if (langue === "en") parts = [...parts, { text: "Write styleReasons and note in English." }];
+    let lastErr = null;
+    const sleep = ms => new Promise(r => setTimeout(r, ms));
+    const TIMEOUT_MS = 8000;
+
+    for (const model of GEMINI_MODELS) {
+      for (let attempt = 0; attempt < 2; attempt++) {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
+        try {
+          const res = await fetch(
+            `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`,
+            {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              signal: controller.signal,
+              body: JSON.stringify({ contents: [{ parts }], generationConfig: { responseMimeType: "application/json" } })
+            }
+          );
+          clearTimeout(timer);
+          const json = await res.json().catch(() => ({}));
+          if (res.ok) return { model, json };
+          lastErr = new Error(`${model} -> HTTP ${res.status} : ${json.error?.message || "erreur"}`);
+          if (res.status === 503 || res.status === 429) {
+            if (attempt === 0) { await sleep(700 + Math.floor(Math.random() * 250)); continue; }
+            break;
+          }
+          if (res.status !== 404) return Promise.reject(lastErr);
+          break;
+        } catch (e) {
+          clearTimeout(timer);
+          lastErr = e?.name === "AbortError" ? new Error(`${model} -> timeout (${TIMEOUT_MS / 1000}s)`) : e;
+          if (attempt === 0) { await sleep(500); continue; }
+          break;
+        }
+      }
+    }
+    throw lastErr || new Error("Appel Gemini impossible");
+  }
+
+  async function executerAnalyseLocale(promptText) {
+    const lower = promptText.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+    const matched = new Set();
+    const reasons = {};
+    const lexicon = [
+      ["melancol", ["melancolique", "slowcore", "dark folk", "dream pop"]],
+      ["hypnot", ["hypnotique", "dub techno", "krautrock", "minimal techno"]],
+      ["nuit", ["nocturne", "synthwave", "darkwave", "trip-hop"]],
+      ["pluie", ["pluie", "melancolique", "ambient", "slowcore"]],
+      ["road", ["road trip", "indie rock", "garage rock", "americana"]],
+      ["tokyo", ["synthwave", "vaporwave", "electronic", "idm"]],
+      ["japon", ["ambient", "jazz fusion", "electronic"]],
+      ["soleil", ["soleil", "funk", "bossa nova", "disco"]],
+      ["ete", ["chill", "french touch", "dream pop", "afrobeat"]],
+      ["triste", ["melancolique", "slowcore", "dark folk", "piano solo"]],
+      ["calme", ["chill", "ambient", "lo-fi beats", "downtempo"]],
+      ["sombre", ["darkwave", "coldwave", "post-rock", "doom"]],
+      ["planant", ["shoegaze", "ambient", "dream pop", "post-rock"]],
+      ["retro", ["80s", "synthwave", "italo disco", "new wave"]],
+      ["sport", ["energique", "drum and bass", "breakbeat", "garage rock"]],
+      ["soiree", ["house", "deep house", "disco", "acid house"]],
+      ["jazz", ["jazz fusion", "nu jazz", "spiritual jazz", "acid jazz"]],
+      ["rock", ["rock alternatif", "post-punk", "shoegaze", "indie rock"]],
+      ["80", ["80s", "new wave", "coldwave", "italo disco"]],
+      ["90", ["90s", "trip-hop", "britpop", "grunge"]]
+    ];
+    for (const [k, vals] of lexicon) {
+      if (lower.includes(k)) vals.forEach(v => { matched.add(v); if (!reasons[v]) reasons[v] = `Dérivé du terme « ${k} »`; });
+    }
+    if (aiImageDataUrl) {
+      const fromImg = await analyserPaletteLocale(aiImageDataUrl);
+      fromImg.forEach(([v, why]) => { matched.add(v); if (!reasons[v]) reasons[v] = why; });
+    }
+    if (!matched.size) ["indie rock", "trip-hop", "chill", "synthwave"].forEach(v => { matched.add(v); reasons[v] = "Sélection par défaut"; });
+    selectedStyles = matched;
+    if (promptText) document.getElementById("playlistName").value = promptText.slice(0, 42);
+    renderChips();
+    renderJustifications(`Analyse locale (${matched.size} mots-clés).`, reasons, false);
+    document.getElementById("aiResultHint").textContent = `Mode local : ${matched.size} mots-clés justifiés.`;
+    setStatus(`Propositions locales appliquées (${matched.size} mots-clés).`);
+  }
+
+  async function appliquerRepliLocal() {
+    document.getElementById("localFallbackBtn").style.display = "none";
+    await executerAnalyseLocale(lastAiContext.promptText || document.getElementById("aiPrompt").value.trim());
+  }
+
+  async function lancerAssistantIA() {
+    const promptText = document.getElementById("aiPrompt").value.trim();
+    const apiKey = document.getElementById("geminiKey").value.trim();
+    const hint = document.getElementById("aiResultHint");
+    const fallbackBtn = document.getElementById("localFallbackBtn");
+    if (!promptText && !aiImageDataUrl) return setStatus("Ajoute une description ou une image.");
+    lastAiContext = { promptText, hasImage: Boolean(aiImageDataUrl) };
+    fallbackBtn.style.display = "none";
+
+    if (apiKey) {
+      try {
+        hint.textContent = "Analyse Gemini en cours...";
+        const parts = [{
+          text: `Tu es un curateur musical. Réponds UNIQUEMENT en JSON valide :
+{"playlistName":"string","styles":["4 à 8 mots-clés courts en minuscule"],"styleReasons":{"mot_cle":"justification courte en français"},"artists":["0 à 5 artistes"],"yearMin":1980,"yearMax":2026,"note":"1 phrase"}.
+Description : ${promptText || "(image uniquement)"}`
+        }];
+        if (aiImageDataUrl) parts.push({ inline_data: { mime_type: aiImageMime || "image/jpeg", data: aiImageDataUrl.split(",")[1] } });
+        const { model, json } = await appelerGemini(apiKey, parts);
+        const rawText = json.candidates?.[0]?.content?.parts?.[0]?.text || "";
+        const parsed = JSON.parse(rawText.replace(/```json|```/gi, "").trim());
+        selectedStyles = new Set((parsed.styles || []).map(s => String(s).toLowerCase().trim()).filter(Boolean));
+        if (Array.isArray(parsed.artists)) parsed.artists.forEach(a => { const t = String(a).trim(); if (t && !includedArtists.includes(t)) includedArtists.push(t); });
+        if (parsed.yearMin) document.getElementById("yearMin").value = parsed.yearMin;
+        if (parsed.yearMax) document.getElementById("yearMax").value = parsed.yearMax;
+        if (parsed.playlistName) document.getElementById("playlistName").value = parsed.playlistName;
+        renderChips();
+        renderJustifications(parsed.note || `Propositions par ${model}.`, parsed.styleReasons || {}, false);
+        hint.textContent = `Gemini (${model}) : ${selectedStyles.size} mots-clés justifiés.`;
+        setStatus(`IA appliquée : ${selectedStyles.size} mots-clés.`);
+        return;
+      } catch (e) {
+        hint.textContent = `Échec Gemini (${e.message}).`;
+        renderJustifications(`${e.message}. Clique sur « Repli local immédiat » pour continuer.`, {}, true);
+        fallbackBtn.style.display = "inline-block";
+        setStatus("Erreur Gemini : " + e.message);
+        return;
+      }
+    }
+    await executerAnalyseLocale(promptText);
+  }
+
+  function generateRandomString(length) {
+    const possible = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
+    return crypto.getRandomValues(new Uint8Array(length)).reduce((acc, x) => acc + possible[x % possible.length], "");
+  }
+  async function sha256(plain) { return crypto.subtle.digest("SHA-256", new TextEncoder().encode(plain)); }
+  function base64encode(input) { return btoa(String.fromCharCode(...new Uint8Array(input))).replace(/=/g, "").replace(/\+/g, "-").replace(/\//g, "_"); }
+
+  async function connecterSpotify() {
+    const clientId = document.getElementById("clientId").value.trim();
+    if (!clientId) return setStatus("Colle ton Spotify Client ID.");
+    localStorage.setItem("sp_client_id", clientId);
+    const verifier = generateRandomString(64);
+    const challenge = base64encode(await sha256(verifier));
+    localStorage.setItem("sp_code_verifier", verifier);
+    const url = new URL("https://accounts.spotify.com/authorize");
+    url.search = new URLSearchParams({ response_type: "code", client_id: clientId, scope: SCOPES, code_challenge_method: "S256", code_challenge: challenge, redirect_uri: REDIRECT_URI }).toString();
+    window.location.href = url.toString();
+  }
+
+  function deconnecterSpotify() {
+    sessionStorage.removeItem("sp_access_token");
+    sessionStorage.removeItem("sp_scopes");
+    localStorage.removeItem("sp_code_verifier");
+    accessToken = null;
+    likesIndexes = false;
+    existingTrackKeys.clear();
+    majBadgeAuth();
+    setStatus("Déconnecté.");
+  }
+
+  async function verifierCallbackOAuth() {
+    const params = new URLSearchParams(window.location.search);
+    const code = params.get("code");
+    const err = params.get("error");
+    if (err) return setStatus("Spotify error: " + err);
+    if (!code) return;
+    const clientId = (document.getElementById("clientId").value || localStorage.getItem("sp_client_id") || "").trim();
+    const verifier = localStorage.getItem("sp_code_verifier");
+    const res = await fetch("https://accounts.spotify.com/api/token", {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams({ client_id: clientId, grant_type: "authorization_code", code, redirect_uri: REDIRECT_URI, code_verifier: verifier }),
+    });
+    const data = await res.json();
+    if (!res.ok || !data.access_token) return setStatus("Échec token: " + JSON.stringify(data));
+    accessToken = data.access_token;
+    sessionStorage.setItem("sp_access_token", accessToken);
+    sessionStorage.setItem("sp_scopes", data.scope || "");
+    history.replaceState({}, document.title, location.pathname);
+    majBadgeAuth();
+    setStatus("Connecté ✓");
+    chargerListePlaylists().catch(() => {});
+  }
+
+  function majBadgeAuth() {
+    document.getElementById("authBtn").textContent = accessToken ? "Déconnecter Spotify" : "Connexion Spotify";
+    document.getElementById("authBtn").className = accessToken ? "secondary" : "";
+  }
+
+  async function spotifyFetch(url, options = {}, retry = 0) {
+    const res = await fetch(url, { ...options, headers: { Authorization: `Bearer ${accessToken}`, "Content-Type": "application/json", ...(options.headers || {}) } });
+    if (res.status === 429 && retry < 2) {
+      await new Promise(r => setTimeout(r, Math.min(parseInt(res.headers.get("Retry-After") || "2", 10) || 2, 10) * 1000));
+      return spotifyFetch(url, options, retry + 1);
+    }
+    if (res.status === 401) { sessionStorage.removeItem("sp_access_token"); accessToken = null; majBadgeAuth(); throw new Error("Token expiré."); }
+    if (!res.ok) throw new Error(`Spotify ${res.status} (${(await res.text().catch(() => "")).slice(0, 160)})`);
+    return res.json();
+  }
+
+  async function diagSpotify() {
+    if (!accessToken) return setStatus("Connecte-toi d'abord.");
+    const checks = [["me", "https://api.spotify.com/v1/me"], ["playlists", "https://api.spotify.com/v1/me/playlists?limit=5"], ["search", "https://api.spotify.com/v1/search?q=rock&type=track&limit=5"], ["saved", "https://api.spotify.com/v1/me/tracks?limit=5"]];
+    const out = [];
+    for (const [k, u] of checks) { try { const d = await spotifyFetch(u); out.push(`${k}:200(${d.total ?? d.tracks?.items?.length ?? "ok"})`); } catch (e) { out.push(`${k}:${e.message.slice(0, 60)}`); } }
+    setStatus(out.join(" | "));
+  }
+
+  async function chargerListePlaylists() {
+    if (!accessToken) return;
+    const data = await spotifyFetch("https://api.spotify.com/v1/me/playlists?limit=50");
+    userPlaylists = data.items || [];
+    const sel = document.getElementById("existingPlaylistSelect");
+    sel.innerHTML = `<option value="">-- Choisir une playlist (${userPlaylists.length}) --</option>` +
+      userPlaylists.map(p => `<option value="${p.id}">${escapeHtml(p.name)} (${p.tracks?.total ?? p.items?.total ?? "?"})</option>`).join("");
+    setStatus(`${userPlaylists.length} playlists chargées.`);
+  }
+
+  async function chargerLikes() {
+    if (!accessToken) return setStatus("Connecte-toi d'abord.");
+    existingTrackKeys.clear();
+    likesIndexes = false;
+    let url = "https://api.spotify.com/v1/me/tracks?limit=50", pages = 0;
+    while (url && pages < 20) {
+      const d = await spotifyFetch(url);
+      for (const row of d.items || []) { const tr = row.track; if (tr?.name && tr?.artists?.[0]?.name) existingTrackKeys.add(normKey(tr.name, tr.artists[0].name)); }
+      url = d.next || null; pages++;
+    }
+    likesIndexes = true;
+    setStatus(`${existingTrackKeys.size} titres likés indexés.`);
+  }
+
+  function normKey(title, artist) { return `${title.toLowerCase().replace(/\(.*?\)|\[.*?\]|- remaster.*/gi, "").trim()}::${artist.toLowerCase().trim()}`; }
+  function estBanni(artistName) { const n = artistName.trim().toLowerCase(); return bannedArtists.some(b => n === b.trim().toLowerCase()); }
+  function estSuspectIA(track) { const hay = `${track.title} ${track.artist} ${track.album || ""}`.toLowerCase(); return [...activeAiPatterns].some(p => hay.includes(p.toLowerCase())); }
+  function buildYearSlices(yMin, yMax, mode) {
+    if (mode === "single" || yMax - yMin <= 6) return [`${yMin}-${yMax}`];
+    const slices = []; for (let y = yMin; y <= yMax; y += 6) slices.push(`${y}-${Math.min(y + 5, yMax)}`); return slices;
+  }
+
+  async function genererEtAllerApercu() { await genererCatalogueProfond(); goStep(3); }
+
+  async function genererCatalogueProfond() {
+    if (!accessToken) return setStatus("Connecte-toi à Spotify pour la génération 100+ titres.");
+    const target = Math.max(10, Math.min(200, parseInt(document.getElementById("targetCount").value, 10) || 100));
+    const styles = [...selectedStyles];
+    const yMin = parseInt(document.getElementById("yearMin").value, 10) || 1970;
+    const yMax = parseInt(document.getElementById("yearMax").value, 10) || 2026;
+    const tout = document.getElementById("anyTime").checked;
+    const slices = tout ? [""] : buildYearSlices(yMin, yMax, "auto").map(x => ` year:${x}`);
+    const periode = tout ? "" : ` year:${yMin}-${yMax}`;
+    const prof = NIVEAUX[+document.getElementById("depth").value - 1];
+    let replis = 0;
+    const exExplicit = document.getElementById("excludeExplicit").checked;
+    const exExisting = document.getElementById("excludeExisting").checked;
+    const exAi = document.getElementById("excludeAiHeuristic").checked;
+    const uniqArtist = document.getElementById("uniqueArtist").checked;
+    const uniqAlbum = document.getElementById("uniqueAlbum").checked;
+
+    if (exExisting && !likesIndexes) {
+      setStatus("Indexation de tes titres likés...");
+      try { await chargerLikes(); }
+      catch (e) { return setStatus(`Génération annulée, likés non indexés : ${e.message}`); }
+    }
+    if (!selectedStyles.size && !includedArtists.length && !picks.length) { goStep(0); throw new Error("choisis au moins un style, un artiste, un album ou un titre."); }
+    const maxReq = Math.min(400, Math.ceil(target * 1.5) + 40);
+
+    const queries = [];
+    for (const s of styles) {
+      for (const sl of slices) queries.push(`${s}${sl}`);
+      for (let n = 0; n < prof.lettres; n++) queries.push(`${s} ${"aeioumnrst"[Math.floor(Math.random() * 10)]}${periode}`);
+    }
+    for (const a of includedArtists) queries.push(`artist:"${a}"${periode}`);
+    queries.sort(() => Math.random() - 0.5);
+
+    const seenUri = new Set(), seenKey = new Set(), seenArtists = new Set(), seenAlbums = new Set(), collected = [];
+    let reqCount = 0, candidats = 0, doublons = 0;
+    const motifs = {},  urisEcartees = new Set();
+    const ecarter = (t, raison) => { urisEcartees.add(t.uri); motifs[raison] = (motifs[raison] || 0) + 1; };
+    setStatus(`Collecte en cours (cible ${target} titres)...`);
+
+    for (const p of picks) {
+      let items = [p.data];
+      if (p.type === "album") {
+        try { items = (await spotifyFetch(`https://api.spotify.com/v1/albums/${p.data.id}/tracks?limit=50`)).items.map(t => ({ ...t, album: p.data })); }
+        catch (e) { return setStatus(`Album illisible (${p.label}) : ${e.message}`); }
+      }
+      for (const t of items) {
+        if (seenUri.has(t.uri)) continue;
+        const key = normKey(t.name, t.artists[0].name);
+        if (p.type === "album" && ((exExplicit && t.explicit) || t.artists.some(a => estBanni(a.name)))) continue;
+        seenUri.add(t.uri); seenKey.add(key);
+        collected.push({ uri: t.uri, title: t.name, artist: t.artists.map(x => x.name).join(", "), album: t.album?.name || "", year: (t.album?.release_date || "").slice(0, 4) });
+      }
+    }
+
+    const essayer = t => {
+        if (!t?.uri) return false;
+        candidats++;
+        if (seenUri.has(t.uri) || urisEcartees.has(t.uri)) { doublons++; return false; }
+        const primaryArtist = t.artists?.[0]?.name || "";
+        const key = normKey(t.name, primaryArtist);
+        if (seenKey.has(key)) { doublons++; return false; }
+        if (t.artists?.some(a => estBanni(a.name))) { ecarter(t, "artiste banni"); return false; }
+        if (exExplicit && t.explicit) { ecarter(t, "explicit"); return false; }
+        if (exExisting && existingTrackKeys.has(key)) { ecarter(t, "déjà liké"); return false; }
+
+        const normArtist = primaryArtist.trim().toLowerCase();
+        const albumName = (t.album?.name || "").trim();
+        const normAlbum = `${albumName.toLowerCase()}::${normArtist}`;
+        if (uniqArtist && normArtist && seenArtists.has(normArtist)) { ecarter(t, "artiste en double"); return false; }
+        if (uniqAlbum && albumName && seenAlbums.has(normAlbum)) { ecarter(t, "album en double"); return false; }
+
+        const mapped = { uri: t.uri, title: t.name, artist: t.artists.map(a => a.name).join(", "), album: albumName, year: (t.album?.release_date || "").slice(0, 4) || "?", explicit: t.explicit };
+        if (exAi && estSuspectIA(mapped)) { ecarter(t, "motif IA"); return false; }
+
+        seenUri.add(t.uri);
+        seenKey.add(key);
+        if (normArtist) seenArtists.add(normArtist);
+        if (albumName) seenAlbums.add(normAlbum);
+        collected.push(mapped);
+        return true;
+    };
+    const chercher = async (q, offset) => {
+      reqCount++;
+      await new Promise(r => setTimeout(r, 100));
+      try {
+        const d = await spotifyFetch(`https://api.spotify.com/v1/search?q=${encodeURIComponent(q)}&type=track&limit=10&offset=${offset}`);
+        echecs = 0;
+        return d.tracks?.items || [];
+      } catch (e) { echecs++; derniereErreur = e.message; return []; }
+    };
+    let echecs = 0, derniereErreur = "", vides = 0;
+    const continuer = () => !stopDemande && accessToken && echecs < 5 && reqCount < maxReq && collected.length < target;
+
+    {
+      // Un titre par tirage. Les résultats non retenus restent en réserve pour limiter les requêtes.
+      const reserves = new Map();
+      for (let i = 0; queries.length && continuer() && vides < queries.length * 2; i++) {
+        const q = queries[i % queries.length];
+        if (!reserves.has(q)) reserves.set(q, { stock: [], offsets: Array.from({ length: (prof.a - prof.de) / 10 + 1 }, (_, n) => prof.de + n * 10).sort(() => Math.random() - 0.5) });
+        const r = reserves.get(q);
+        if (r.stock.length < 15) {
+          for (let n = 0; n < 2 && r.offsets.length && continuer(); n++) {
+            const o = r.offsets.pop();
+            const page = await chercher(q, o);
+            r.stock.push(...page);
+            // Page incomplète : inutile de demander plus loin
+            if (!echecs && page.length < 10) r.offsets = r.offsets.filter(x => x < o);
+          }
+          // Pas assez de résultats à cette profondeur : on remonte en haut du classement
+          if (!r.stock.length && !r.repli && !echecs && continuer()) {
+            r.repli = true; replis++;
+            r.stock.push(...await chercher(q, 0));
+          }
+        }
+        const echantillon = r.stock;
+        let pris = false;
+        while (echantillon.length && !pris) pris = essayer(echantillon.splice(Math.floor(Math.random() * echantillon.length), 1)[0]);
+        vides = pris ? 0 : vides + 1;
+        setStatus(`Recherche aléatoire : ${collected.length}/${target} titres, ${reqCount} requêtes...`);
+      }
+    }
+
+    currentTracks = collected;
+    renderTracks();
+    
+    const shortNote = currentTracks.length < target ? ` (cible non atteinte : ajoute des styles ou assouplis les filtres${Object.keys(motifs).length ? " ; écartés : " + Object.entries(motifs).map(([r, n]) => n + " " + r).join(", ") : ""})` : "";
+    if (echecs >= 5) return setStatus(`${currentTracks.length} titres. Arrêt après 5 échecs de suite : ${derniereErreur}`);
+    setStatus(`${currentTracks.length} titres collectés (${reqCount} requêtes)${shortNote}.${replis ? ` Recherches remontées en surface : ${replis}.` : ""}`);
+  }
+
+  async function ajouterItems(playlistId, uris) {
+    for (let i = 0; i < uris.length; i += 100) {
+      await spotifyFetch(`https://api.spotify.com/v1/playlists/${encodeURIComponent(playlistId)}/items`, { method: "POST", body: JSON.stringify({ uris: uris.slice(i, i + 100) }) });
+    }
+  }
+  async function remplacerItems(playlistId, uris) {
+    await spotifyFetch(`https://api.spotify.com/v1/playlists/${encodeURIComponent(playlistId)}/items`, { method: "PUT", body: JSON.stringify({ uris: uris.slice(0, 100) }) });
+    if (uris.length > 100) await ajouterItems(playlistId, uris.slice(100));
+  }
+
+  async function publierPlaylist() {
+    if (!accessToken) return setStatus("Connecte-toi d'abord.");
+    const uris = currentTracks.map(t => t.uri).filter(Boolean);
+    if (!uris.length) return setStatus("Aucun titre à publier.");
+    const mode = document.getElementById("publishMode").value;
+    const isPublic = document.getElementById("playlistPublic").checked;
+    try {
+      let playlistId, url, label;
+      if (mode === "update") {
+        playlistId = document.getElementById("existingPlaylistSelect").value;
+        if (!playlistId) return setStatus("Choisis une playlist existante.");
+        if (document.getElementById("replaceExistingItems").checked) await remplacerItems(playlistId, uris);
+        else await ajouterItems(playlistId, uris);
+        const found = userPlaylists.find(p => p.id === playlistId);
+        url = found?.external_urls?.spotify; label = found?.name || playlistId;
+      } else {
+        const name = document.getElementById("playlistName").value.trim() || "Ma Playlist Sur-Mesure";
+        const created = await spotifyFetch("https://api.spotify.com/v1/me/playlists", { method: "POST", body: JSON.stringify({ name, public: isPublic, description: "Générée par UnderTow" }) });
+        playlistId = created.id; url = created.external_urls?.spotify; label = name;
+        await ajouterItems(playlistId, uris);
+      }
+      const link = url ? ` — <a href="${url}" target="_blank" rel="noopener">Ouvrir dans Spotify</a>` : "";
+      document.getElementById("statusMsg").innerHTML = `OK : <strong>${escapeHtml(label)}</strong> (${uris.length} titres).${link}`;
+    } catch (e) { setStatus("Erreur publication : " + e.message); }
+  }
+
+  function escapeHtml(s) { return String(s).replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c])); }
+
+  function updateSummaryStrip() {
+    majPeriode();
+    document.getElementById("selectedCount").textContent = selectedStyles.size;
+    document.getElementById("selectedStylesSummary").textContent =
+      selectedStyles.size ? [...selectedStyles].join(", ") : "Aucun style sélectionné";
+  }
+
+  function renderChips() {
+    const presetFlat = new Set(Object.values(STYLE_CATEGORIES).flat());
+    const cats = { ...STYLE_CATEGORIES };
+    const extras = [...selectedStyles, ...customStyles].filter(s => !presetFlat.has(s));
+    if (extras.length) cats["Personnalisés / IA"] = [...new Set(extras)];
+
+    const ouverts = new Set([...document.querySelectorAll("#styleCategories details[open]")].map(d => d.dataset.cat));
+    document.getElementById("styleCategories").innerHTML = Object.entries(cats).map(([cat, list]) => `
+      <details data-cat="${escapeHtml(cat)}" ${ouverts.has(cat) || list.some(x => selectedStyles.has(x)) ? "open" : ""}><summary>${escapeHtml(cat)} (${list.length})</summary>
+      <div class="chips">${list.map(s => `<button type="button" class="chip ${selectedStyles.has(s) ? "selected" : ""}" onclick="toggleStyle(this.textContent)">${escapeHtml(s)}</button>`).join("")}</div></details>
+    `).join("");
+
+    updateSummaryStrip();
+    document.getElementById("includeArtistTags").innerHTML = includedArtists.map((a, i) => `<span class="tag" style="color:var(--mint);border-color:var(--mint)">${escapeHtml(a)} <span style="cursor:pointer" onclick="includedArtists.splice(${i},1);renderChips()">✕</span></span>`).join("");
+    document.getElementById("bannedTags").innerHTML = bannedArtists.map((a, i) => `<span class="tag">${escapeHtml(a)} <span style="cursor:pointer" onclick="bannedArtists.splice(${i},1);renderChips()">✕</span></span>`).join("");
+    const allAi = [...new Set([...PRESET_AI, ...activeAiPatterns])];
+    document.getElementById("aiChips").innerHTML = allAi.map(p => `<button type="button" class="chip ai ${activeAiPatterns.has(p) ? "selected" : ""}" onclick="toggleAi(this.textContent)">${escapeHtml(p)}</button>`).join("");
+  }
+
+  function toggleStyle(s) { if (selectedStyles.has(s)) selectedStyles.delete(s); else selectedStyles.add(s); renderChips(); }
+  function ajouterStylePerso() { const el = document.getElementById("customStyleInput"); const v = el.value.trim().toLowerCase(); if (v) { selectedStyles.add(v); customStyles.add(v); renderChips(); } el.value = ""; }
+  function ajouterBanni() { const el = document.getElementById("bannedInput"); const v = el.value.trim(); if (v && !bannedArtists.includes(v)) { bannedArtists.push(v); renderChips(); } el.value = ""; }
+  function toggleAi(p) { if (activeAiPatterns.has(p)) activeAiPatterns.delete(p); else activeAiPatterns.add(p); renderChips(); }
+  function ajouterAiPattern() { const el = document.getElementById("aiInput"); const v = el.value.trim().toLowerCase(); if (v) { activeAiPatterns.add(v); renderChips(); } el.value = ""; }
+
+  function marquerIA(index) {
+    const t = currentTracks[index]; if (!t) return;
+    const artist = t.artist.split(",")[0].trim().toLowerCase();
+    if (artist) activeAiPatterns.add(artist);
+    currentTracks.splice(index, 1); renderChips(); renderTracks();
+    setStatus(`Exclu et ajouté aux motifs IA : ${artist}`);
+  }
+
+  function renderTracks() {
+    document.getElementById("trackCount").textContent = currentTracks.length;
+    document.getElementById("trackList").innerHTML = currentTracks.map((t, i) => `
+      <tr>
+        <td class="mono-num">${i + 1}</td>
+        <td><strong>${escapeHtml(t.title)}</strong> — ${escapeHtml(t.artist)} ${t.explicit ? "🅴" : ""}</td>
+        <td class="mono-num">${escapeHtml(t.year)}</td>
+        <td>
+          <button class="danger" onclick="currentTracks.splice(${i},1);renderTracks()">Retirer</button>
+          <button class="danger" onclick="marquerIA(${i})">Marquer IA</button>
+        </td>
+      </tr>
+    `).join("");
+  }
+
+  function melangerApercu() { currentTracks.sort(() => Math.random() - 0.5); renderTracks(); }
+
+  function exporterRegles() {
+    const data = {
+      clientId: document.getElementById("clientId").value.trim(), playlistName: document.getElementById("playlistName").value,
+      selectedStyles: [...selectedStyles], customStyles: [...customStyles], includedArtists,
+      picks, anyTime: document.getElementById("anyTime").checked, targetCount: document.getElementById("targetCount").value, yearMin: document.getElementById("yearMin").value, yearMax: document.getElementById("yearMax").value,
+      excludeExplicit: document.getElementById("excludeExplicit").checked, excludeExisting: document.getElementById("excludeExisting").checked,
+      excludeAiHeuristic: document.getElementById("excludeAiHeuristic").checked,
+      uniqueArtist: document.getElementById("uniqueArtist").checked, uniqueAlbum: document.getElementById("uniqueAlbum").checked,
+      depth: document.getElementById("depth").value,
+      bannedArtists, activeAiPatterns: [...activeAiPatterns]
+    };
+    telecharger("regles_spotify_v4.json", JSON.stringify(data, null, 2), "application/json");
+  }
+
+  function importerRegles(ev) {
+    const f = ev.target.files[0]; if (!f) return;
+    const r = new FileReader();
+    r.onload = e => {
+      const d = JSON.parse(e.target.result);
+      if (d.clientId) { document.getElementById("clientId").value = d.clientId; localStorage.setItem("sp_client_id", d.clientId); }
+      document.getElementById("playlistName").value = d.playlistName || "Ma Playlist Sur-Mesure";
+      selectedStyles = new Set(Array.isArray(d.selectedStyles) ? d.selectedStyles : []);
+      customStyles = new Set(Array.isArray(d.customStyles) ? d.customStyles : []);
+      includedArtists = Array.isArray(d.includedArtists) ? d.includedArtists : [];
+      document.getElementById("targetCount").value = Math.max(10, Math.min(200, Math.round((+d.targetCount || 100) / 10) * 10));
+      document.getElementById("anyTime").checked = !!d.anyTime;
+      picks = d.picks || []; renderPicks();
+      document.getElementById("yearMin").value = d.yearMin || 1985;
+      document.getElementById("yearMax").value = d.yearMax || 2026;
+      document.getElementById("excludeExplicit").checked = d.excludeExplicit ?? true;
+      document.getElementById("excludeExisting").checked = d.excludeExisting ?? true;
+      document.getElementById("excludeAiHeuristic").checked = d.excludeAiHeuristic ?? true;
+      document.getElementById("uniqueArtist").checked = d.uniqueArtist ?? false;
+      document.getElementById("uniqueAlbum").checked = d.uniqueAlbum ?? false;
+      bannedArtists = Array.isArray(d.bannedArtists) ? d.bannedArtists : [];
+      activeAiPatterns = new Set(Array.isArray(d.activeAiPatterns) ? d.activeAiPatterns : PRESET_AI);
+      document.getElementById("depth").value = d.depth || 3; majProfondeur();
+      renderChips(); setStatus("Règles importées.");
+    };
+    r.readAsText(f);
+  }
+
+  function exporterCSV() {
+    if (!currentTracks.length) return setStatus("Rien à exporter.");
+    const rows = ["Titre,Artiste,Annee,URI"];
+    currentTracks.forEach(t => rows.push([`"${t.title.replace(/"/g,'""')}"`, `"${t.artist.replace(/"/g,'""')}"`, t.year, `"${t.uri || ""}"`].join(",")));
+    telecharger("playlist_spotify.csv", rows.join("\n"), "text/csv");
+  }
+
+  function telecharger(nom, contenu, mime) {
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([contenu], { type: mime }));
+    a.download = nom; a.click();
+  }
+
+  function setStatus(m) { document.getElementById("statusMsg").textContent = m; }
+
+  const savedId = localStorage.getItem("sp_client_id");
+  if (savedId) document.getElementById("clientId").value = savedId;
+  const savedGemini = localStorage.getItem("gemini_api_key");
+  if (savedGemini) document.getElementById("geminiKey").value = savedGemini;
+  majBadgeAuth(); renderChips(); goStep(0); verifierCallbackOAuth();
+  if (accessToken) chargerListePlaylists().catch(() => {});
+
+  const NIVEAUX = [{"tag": "Rien que du connu, ou presque.", "de": 0, "a": 10, "lettres": 0}, {"tag": "On quitte l'autoroute, on garde le GPS.", "de": 0, "a": 50, "lettres": 0}, {"tag": "On fouille les bacs, pas seulement la vitrine.", "de": 0, "a": 100, "lettres": 1}, {"tag": "Là où le courant t'emmène.", "de": 0, "a": 190, "lettres": 1}, {"tag": "Même l'artiste avait oublié ce titre.", "de": 100, "a": 490, "lettres": 2}];
+  function majProfondeur() {
+    const v = +document.getElementById("depth").value, n = NIVEAUX[v - 1];
+    document.getElementById("depthTag").textContent = n.tag;
+    document.getElementById("depthRange").textContent = `Résultats ${n.de + 1} à ${n.a + 10}`;
+    document.getElementById("depthBox").style.background = ["#14404a", "#11333f", "#0e2733", "#0a1a26", "#05080f"][v - 1];
+  }
+  const EN = {"Connexion Spotify": "Connect Spotify", "Déconnecter Spotify": "Disconnect Spotify", "Ambiance": "Mood", "Décrire et choisir les styles": "Describe and pick styles", "Artiste, album, titre, période": "Artist, album, track, period", "Filtres": "Filters", "Exclusions et anti-IA": "Exclusions and anti-AI", "Vérifier et publier": "Review and publish", "Qu'est-ce qu'on écoute ?": "What are we listening to?", "Décris une scène ou dépose une image pour obtenir des styles justifiés, puis affine avec les chips.": "Describe a scene or drop an image to get explained styles, then refine with the chips.", "Ajouter une image": "Add an image", "Analyser": "Analyze", "Sans clé Gemini : analyse locale.": "No Gemini key: local analysis.", "Retirer l'image": "Remove image", "Repli local immédiat": "Use local analysis now", "Mot-clé / style personnalisé": "Custom keyword / style", "Ajouter": "Add", "actifs": "active", "Aucun style sélectionné": "No style selected", "Tes sources": "Your sources", "Ajoute un artiste, un album ou un titre précis (connexion Spotify requise). Les albums et titres choisis entrent en premier dans la playlist.": "Add a specific artist, album or track (Spotify connection required). Chosen albums and tracks go into the playlist first.", "Artiste": "Artist", "Rechercher": "Search", "Titre": "Track", "Période": "Period", "Anytime (aucune restriction d'année)": "Anytime (no year restriction)", "Exclusions & filtre anti-IA": "Exclusions & anti-AI filter", "Applique tes garde-fous avant la génération : artistes bannis, likés, explicites, diversité et motifs IA heuristiques.": "Set your guardrails before generating: banned artists, liked songs, explicit, diversity and AI patterns.", "Artistes bannis": "Banned artists", "Motifs / labels suspects IA (cliquables)": "Suspected AI patterns / labels (clickable)", "Exclure les titres Explicit": "Exclude explicit tracks", "Exclure mes titres likés": "Exclude my liked songs", "Appliquer le filtre anti-IA (heuristique titre/album/motifs)": "Apply the anti-AI filter (heuristic)", "Un seul titre par artiste principal (anti-doublon artiste)": "One track per main artist", "Un seul titre par album (anti-doublon album)": "One track per album", "Spotify n'expose aucun flag officiel IA : ce filtre bloque les motifs sélectionnés + tout titre marqué « IA » dans l'aperçu. Combiner artiste unique et album unique peut réduire le volume sous la cible si peu de styles sont actifs.": "Spotify has no official AI flag: this filter blocks selected patterns and tracks marked AI in the preview. One per artist plus one per album may leave you under target.", "Indexer mes titres likés": "Index my liked songs", "Aperçu (": "Preview (", "titres) & publication": "tracks) & publishing", "Vérifie la sélection, retire ou marque les suspects IA, puis crée ou mets à jour ta playlist via": "Review the selection, remove or flag AI suspects, then create or update your playlist via", "Taille de la playlist (nombre de titres)": "Playlist size (number of tracks)", "Profondeur de recherche": "Search depth", "Action": "Action", "Créer une nouvelle playlist": "Create a new playlist", "Mettre à jour une playlist existante": "Update an existing playlist", "Nom de la nouvelle playlist": "New playlist name", "Playlist existante": "Existing playlist", "-- Charger playlists --": "-- Load playlists --", "Publique": "Public", "Remplacer le contenu existant (sinon ajouter)": "Replace existing content (otherwise add)", "Publier / Mettre à jour Spotify": "Publish / Update on Spotify", "Mélanger": "Shuffle", "Exporter CSV": "Export CSV", "Titre — Artiste": "Track — Artist", "Année": "Year", "← Précédent": "← Back", "Suivant →": "Next →", "Prêt.": "Ready.", "Générer la playlist": "Generate playlist", "Arrêter": "Stop", "Importer": "Import", "Marquer IA": "Flag AI", "Ambiance ou scène": "Mood or scene", "Ex : road trip de nuit sous la pluie, mélancolique mais hypnotique": "E.g. night road trip in the rain, melancholic but hypnotic", "Année de début": "Start year", "Année de fin": "End year", "Ajouter un motif IA...": "Add an AI pattern...", "Clé API Gemini (optionnelle)": "Gemini API key (optional)", "Parcours en 4 étapes": "4-step journey", "Connecte Spotify pour rechercher.": "Connect Spotify to search.", "Aucun résultat.": "No results.", "Ajoute une description ou une image.": "Add a description or an image.", "Analyse Gemini en cours...": "Gemini is analyzing...", "Colle ton Spotify Client ID.": "Paste your Spotify Client ID.", "Déconnecté.": "Disconnected.", "Connecté ✓": "Connected ✓", "Connecte-toi d'abord.": "Connect first.", "Connecte-toi à Spotify pour la génération 100+ titres.": "Connect to Spotify to generate.", "Indexation de tes titres likés...": "Indexing your liked songs...", "Aucun titre à publier.": "No tracks to publish.", "Choisis une playlist existante.": "Pick an existing playlist.", "Règles importées.": "Rules imported.", "Rien à exporter.": "Nothing to export.", "Sélection par défaut": "Default selection", "Synthèse": "Summary", "Erreur": "Error", "Électronique": "Electronic", "Francophone": "French-speaking", "Monde & Latino": "World & Latin", "Classique & Ambiances": "Classical & Ambient", "Personnalisés / IA": "Custom / AI", "Surface": "Surface", "Rien que du connu, ou presque.": "Only the familiar, or close to it.", "Snorkeling": "Snorkeling", "On quitte l'autoroute, on garde le GPS.": "Off the highway, GPS still on.", "Plongée": "Dive", "On fouille les bacs, pas seulement la vitrine.": "Digging the crates, not just the window display.", "Grand bleu": "Deep Blue", "Là où le courant t'emmène.": "Wherever the current takes you.", "Abysses": "Abyss", "Même l'artiste avait oublié ce titre.": "Even the artist forgot this one."};
+  const REGLES = [["^Recherche aléatoire : (.*) titres, (\\d+) requêtes\\.\\.\\.$", "Diving: $1 tracks, $2 requests..."], ["^Collecte en cours \\(cible (\\d+) titres\\)\\.\\.\\.$", "Collecting (target $1 tracks)..."], ["^(\\d+) titres collectés \\((\\d+) requêtes\\)", "$1 tracks collected ($2 requests)"], ["\\(cible non atteinte : ajoute des styles ou assouplis les filtres", "(under target: add styles or relax filters"], ["Recherches remontées en surface", "Searches moved up to the surface"], ["^Erreur : ", "Error: "], ["choisis au moins un style, un artiste, un album ou un titre\\.", "pick at least one style, artist, album or track."], ["^(\\d+) titres likés indexés\\.", "$1 liked songs indexed."], ["^(\\d+) playlists chargées\\.", "$1 playlists loaded."], ["^Dérivé du terme", "From the term"], ["^Analyse locale \\((\\d+) mots-clés\\)\\.", "Local analysis ($1 keywords)."], ["^Mode local : (\\d+) mots-clés justifiés\\.", "Local mode: $1 keywords explained."], ["^Propositions locales appliquées \\((\\d+) mots-clés\\)\\.", "Local suggestions applied ($1 keywords)."], ["^Résultats (\\d+) à (\\d+)$", "Results $1 to $2"], ["^-- Choisir une playlist \\((\\d+)\\) --", "-- Pick a playlist ($1) --"]].map(([a, b]) => [new RegExp(a), b]);
+  let langue = localStorage.getItem("ul_lang") || "fr";
+  function traduire(fr) {
+    if (langue !== "en") return fr;
+    const cle = fr.trim().replace(/\s+/g, " ");
+    if (EN[cle]) return fr.replace(fr.trim(), () => EN[cle]);
+    const cat = cle.match(/^(.*) \((\d+)\)$/);
+    if (cat && EN[cat[1]]) return `${EN[cat[1]]} (${cat[2]})`;
+    return REGLES.reduce((t, [r, b]) => t.replace(r, b), fr);
+  }
+  // Ni les données Spotify ni les styles (termes de recherche) ne sont traduits
+  const EXCLUS = "script, style, #trackList td:nth-child(2), .res, .chip, .tag, #selectedStylesSummary .x";
+  function appliquer(noeud) {
+    if (noeud.nodeType === 3) {
+      if (noeud.parentElement?.closest(EXCLUS)) return;
+      if (noeud.nodeValue !== noeud._vu) noeud._fr = noeud.nodeValue;
+      noeud._vu = traduire(noeud._fr);
+      if (noeud.nodeValue !== noeud._vu) noeud.nodeValue = noeud._vu;
+    } else if (noeud.nodeType === 1) {
+      for (const att of ["placeholder", "aria-label"]) {
+        if (!noeud.hasAttribute(att)) continue;
+        noeud["_" + att] ??= noeud.getAttribute(att);
+        noeud.setAttribute(att, traduire(noeud["_" + att]));
+      }
+      noeud.childNodes.forEach(appliquer);
+    }
+  }
+  function changerLangue(l) {
+    langue = l; localStorage.setItem("ul_lang", l);
+    document.documentElement.lang = l; document.getElementById("langue").value = l;
+    appliquer(document.body);
+  }
+  new MutationObserver(ms => ms.forEach(m => m.type === "characterData" ? appliquer(m.target) : m.addedNodes.forEach(appliquer)))
+    .observe(document.body, { childList: true, characterData: true, subtree: true });
+  majProfondeur(); changerLangue(langue);
+</script>
+</body>
+</html>
