@@ -109,6 +109,12 @@ footer{padding-bottom:12px}
 body.depot::after{content:"";position:fixed;inset:8px;border:3px dashed var(--mint);border-radius:16px;background:rgba(30,215,96,.08);pointer-events:none;z-index:20}
 .themebox{border:1px solid var(--mint);border-radius:10px;padding:12px;margin-bottom:6px}.themebox label{margin-top:0;color:var(--text);font-weight:700}
 .clearbtn{float:right;margin:0 0 8px 12px;min-height:34px;padding:4px 16px}
+.reglages{display:none;max-width:560px}.reglages.active{display:block}
+#gearBtn{flex:none;width:48px;background:none;border:0;border-bottom:4px solid var(--line);border-radius:0;color:var(--muted);display:grid;place-items:center;padding:0}
+#gearBtn.active{color:var(--mint);border-bottom-color:var(--mint)}
+.curseur{display:flex;gap:12px;align-items:center}.curseur input{flex:1;accent-color:var(--mint);min-width:0}.curseur output{min-width:36px;font-weight:700;font-size:18px}
+.etat{margin:0 0 4px 24px}.etat a{color:var(--mint)}
+@media(max-width:600px){.stepper{grid-template-columns:repeat(4,1fr) 44px}#gearBtn{width:44px}}
 </style>
 </head>
 <body>
@@ -121,13 +127,12 @@ body.depot::after{content:"";position:fixed;inset:8px;border:3px dashed var(--mi
         <div class="brand-sub">Music from beneath the surface.</div>
       </div>
     </div>
-    <select id="langue" aria-label="Langue / Language" onchange="changerLangue(this.value)" style="width:110px;margin-left:auto"><option value="fr">Français</option><option value="en">English</option></select>
-  <button id="authBtn" onclick="accessToken ? deconnecterSpotify() : connecterSpotify()">Connexion Spotify</button>
+      <button id="authBtn" onclick="accessToken ? deconnecterSpotify() : connecterSpotify()">Connexion Spotify</button>
   </header>
 
   <div>
   <main>
-    <nav class="stepper" aria-label="Parcours en 4 étapes"><button class="step-btn active" onclick="goStep(0)"><b>1</b><span>Ambiance<small>Décrire et choisir les styles</small></span></button><button class="step-btn" onclick="goStep(1)"><b>2</b><span>Must have<small>Artiste, album, titre, période</small></span></button><button class="step-btn" onclick="goStep(2)"><b>3</b><span>No way!<small>Exclusions et anti-IA</small></span></button><button class="step-btn" onclick="goStep(3)"><b>4</b><span>Playlist<small>Vérifier et publier</small></span></button></nav>
+    <nav class="stepper" aria-label="Parcours en 4 étapes"><button class="step-btn active" onclick="goStep(0)"><b>1</b><span>Ambiance<small>Décrire et choisir les styles</small></span></button><button class="step-btn" onclick="goStep(1)"><b>2</b><span>Must have<small>Artiste, album, titre, période</small></span></button><button class="step-btn" onclick="goStep(2)"><b>3</b><span>No way!<small>Exclusions et anti-IA</small></span></button><button class="step-btn" onclick="goStep(3)"><b>4</b><span>Playlist<small>Vérifier et publier</small></span></button><button id="gearBtn" aria-label="Settings" title="Settings" onclick="goReglages()"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="6.5"/><circle cx="12" cy="12" r="2"/><path d="M12 2v3.5M12 18.5V22M2 12h3.5M18.5 12H22M4.9 4.9l2.5 2.5M16.6 16.6l2.5 2.5M19.1 4.9l-2.5 2.5M7.4 16.6l-2.5 2.5"/></svg></button></nav>
 
     <!-- ÉTAPE 1 -->
     <section id="step-0" class="step-panel active">
@@ -175,11 +180,13 @@ body.depot::after{content:"";position:fixed;inset:8px;border:3px dashed var(--mi
     <section id="step-1" class="step-panel">
       <button type="button" class="secondary clearbtn" onclick="viderEtape(1)">Clear</button>
       <h2>Must have</h2>
-      <p class="section-lead">Ajoute un artiste, un album ou un titre précis (connexion Spotify requise). Les albums et titres choisis entrent en premier dans la playlist.</p>
+      <p class="section-lead">Ajoute un artiste, un album ou un titre précis (connexion Spotify requise). Les titres et albums choisis sont ajoutés à la playlist avant les recherches.</p>
       <div class="themebox"><label for="themeInput">Thème obligatoire</label>
         <input type="text" id="themeInput" placeholder="Ex : christmas, noël">
         <div class="hint">Chaque titre trouvé doit contenir l'un de ces mots (titre ou album).</div>
-        <div id="suggestionTags" class="chips"></div></div>
+        <div id="suggestionBox" style="display:none"><h3>Titres proposés par l'IA, inclus en priorité</h3>
+          <div id="suggestionTags" class="chips"></div>
+          <button type="button" class="secondary" id="restaurerBtn" onclick="restaurerSuggestions()">Restaurer les titres retirés</button></div></div>
       <div class="src"><label for="q_artist">Artiste</label>
         <input type="text" id="q_artist" placeholder="Ex : Radiohead" onkeydown="if(event.key==='Enter') chercherSource('artist')">
         <button class="secondary" onclick="chercherSource('artist')">Rechercher</button>
@@ -229,15 +236,15 @@ body.depot::after{content:"";position:fixed;inset:8px;border:3px dashed var(--mi
       <div class="box">
         <label style="margin-top:0"><input type="checkbox" id="excludeExplicit" checked> Exclure les titres Explicit</label>
         <label><input type="checkbox" id="excludeExisting" checked> Exclure mes titres likés</label>
+        <div class="hint etat"><span id="likesEtat">Likés non indexés : ils le seront à la génération.</span> <a href="#" onclick="actualiserLikes(); return false">Actualiser</a></div>
         <label><input type="checkbox" id="excludeAiHeuristic" checked> Appliquer le filtre anti-IA (heuristique titre/album/motifs)</label>
         <label><input type="checkbox" id="uniqueArtist"> Un seul titre par artiste principal (anti-doublon artiste)</label>
         <label><input type="checkbox" id="uniqueAlbum"> Un seul titre par album (anti-doublon album)</label>
+        <div class="hint">Les limites par artiste et par album ne s'appliquent pas aux titres désignés par toi ou par l'IA.</div>
         <div class="hint">Spotify n'expose aucun flag officiel IA : ce filtre bloque les motifs sélectionnés. Combiner artiste unique et album unique peut réduire le volume sous la cible si peu de styles sont actifs.</div>
       </div>
 
-      <div class="row">
-        <button class="secondary" onclick="chargerLikes()">Indexer mes titres likés</button>
-      </div>
+
     </section>
 
     <!-- ÉTAPE 4 -->
@@ -248,7 +255,7 @@ body.depot::after{content:"";position:fixed;inset:8px;border:3px dashed var(--mi
 
       <div class="box row" id="depthBox">
         <div style="width:230px"><label for="targetCount" style="margin-top:0">Taille de la playlist (nombre de titres)</label>
-          <select id="targetCount" onchange="updateSummaryStrip()"><option>10</option><option>20</option><option>30</option><option>40</option><option>50</option><option>60</option><option>70</option><option>80</option><option>90</option><option selected>100</option><option>110</option><option>120</option><option>130</option><option>140</option><option>150</option><option>160</option><option>170</option><option>180</option><option>190</option><option>200</option></select></div>
+          <div class="curseur"><input type="range" id="targetCount" min="10" max="200" step="10" value="100" oninput="updateSummaryStrip()"><output id="targetVal">100</output></div></div>
         <div class="col"><label for="depth" style="margin-top:0">Profondeur de recherche</label><div class="depth"><input type="range" id="depth" min="1" max="5" value="3" oninput="majProfondeur()"><ol><li>Surface</li><li>Snorkeling</li><li>Plongée</li><li>Grand bleu</li><li>Abysses</li></ol><div aria-live="polite"><strong id="depthTag"></strong><div class="hint" id="depthRange"></div></div></div></div>
       </div>
 
@@ -295,6 +302,32 @@ body.depot::after{content:"";position:fixed;inset:8px;border:3px dashed var(--mi
       </div>
     </section>
 
+    <section id="reglages" class="reglages">
+      <h2>Settings</h2>
+      <div class="box">
+        <label for="langue" style="margin-top:0">Langue</label>
+        <select id="langue" onchange="changerLangue(this.value)"><option value="fr">Français</option><option value="en">English</option><option value="es">Español</option><option value="de">Deutsch</option><option value="it">Italiano</option></select>
+      </div>
+      <div class="box">
+        <label for="clientId" style="margin-top:0">Spotify Client ID</label>
+        <input type="text" id="clientId" placeholder="Spotify Client ID" oninput="localStorage.setItem('sp_client_id', this.value.trim())">
+        <label for="geminiKey">Clé API Gemini</label>
+        <input type="password" id="geminiKey" placeholder="Clé API Gemini (optionnelle)" oninput="localStorage.setItem('gemini_api_key', this.value.trim())">
+      </div>
+      <div class="box">
+        <label for="nbTitres" style="margin-top:0">Titres proposés par Gemini</label>
+        <div class="curseur"><input type="range" id="nbTitres" min="10" max="60" step="10" value="30" oninput="majReglagesIA()"><output id="nbTitresVal">30</output></div>
+        <label for="nbArtistes">Artistes proposés par Gemini</label>
+        <div class="curseur"><input type="range" id="nbArtistes" min="0" max="10" step="1" value="5" oninput="majReglagesIA()"><output id="nbArtistesVal">5</output></div>
+      </div>
+      <div class="row">
+        <button class="secondary" onclick="diagSpotify()">Diag</button>
+        <button class="secondary" onclick="document.getElementById('importJson').click()">Importer</button>
+        <input type="file" id="importJson" accept=".json" style="display:none" onchange="importerRegles(event)">
+        <button class="secondary" onclick="exporterRegles()">Export JSON</button>
+      </div>
+    </section>
+
     <div class="wizard-nav">
       <button class="secondary" id="prevBtn" onclick="goStep(currentStep - 1)">← Précédent</button>
       <div class="row">
@@ -313,14 +346,7 @@ body.depot::after{content:"";position:fixed;inset:8px;border:3px dashed var(--mi
   <form method="dialog"><button>Fermer</button></form>
 </dialog>
 
-<footer>
-  <input type="text" id="clientId" aria-label="Spotify Client ID" placeholder="Spotify Client ID" oninput="localStorage.setItem('sp_client_id', this.value.trim())">
-  <input type="password" id="geminiKey" aria-label="Clé API Gemini" placeholder="Clé API Gemini (optionnelle)" oninput="localStorage.setItem('gemini_api_key', this.value.trim())">
-  <button onclick="diagSpotify()">Diag</button>
-  <button onclick="document.getElementById('importJson').click()">Importer</button>
-  <input type="file" id="importJson" accept=".json" style="display:none" onchange="importerRegles(event)">
-  <button onclick="exporterRegles()">Export JSON</button>
-</footer>
+
 
 <script>
   const REDIRECT_URI = window.location.origin + window.location.pathname;
@@ -344,7 +370,7 @@ body.depot::after{content:"";position:fixed;inset:8px;border:3px dashed var(--mi
   let existingTrackKeys = new Set();
   let likesIndexes = false;
   let picks = [], trouves = [], enCours = false, stopDemande = false;
-  let suggestions = [], artistesIA = [];
+  let suggestions = [], suggestionsOrigine = [], artistesIA = [], likesHeure = null;
   const anneeCourante = new Date().getFullYear();
   for (const id of ["yearMin", "yearMax"]) document.getElementById(id).max = anneeCourante;
   document.getElementById("yearMax").value = anneeCourante;
@@ -424,7 +450,10 @@ body.depot::after{content:"";position:fixed;inset:8px;border:3px dashed var(--mi
     setStatus("Étape effacée.");
   }
   function retirerSuggestion(i) { suggestions.splice(i, 1); renderSuggestions(); }
+  function restaurerSuggestions() { suggestions = [...suggestionsOrigine]; renderSuggestions(); }
   function renderSuggestions() {
+    document.getElementById("suggestionBox").style.display = suggestionsOrigine.length ? "block" : "none";
+    document.getElementById("restaurerBtn").style.display = suggestions.length < suggestionsOrigine.length ? "inline-block" : "none";
     document.getElementById("suggestionTags").innerHTML = suggestions.map((x, i) => `<button class="chip" onclick="retirerSuggestion(${i})">${escapeHtml(x.title)} – ${escapeHtml(x.artist)} ✕</button>`).join("");
   }
   // Chaque analyse remplace le thème, les titres et les artistes de la précédente
@@ -434,6 +463,7 @@ body.depot::after{content:"";position:fixed;inset:8px;border:3px dashed var(--mi
     includedArtists.push(...artistesIA);
     document.getElementById("themeInput").value = termes.join(", ");
     suggestions = titres;
+    suggestionsOrigine = [...titres];
     renderSuggestions();
   }
   const sansAccents = x => x.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
@@ -446,7 +476,15 @@ body.depot::after{content:"";position:fixed;inset:8px;border:3px dashed var(--mi
   let lastAiContext = { promptText: "", hasImage: false };
   let accessToken = sessionStorage.getItem("sp_access_token") || null;
 
+  function goReglages() {
+    document.querySelectorAll(".step-panel, .step-btn").forEach(x => x.classList.remove("active"));
+    document.getElementById("reglages").classList.add("active");
+    document.getElementById("gearBtn").classList.add("active");
+    document.querySelector(".wizard-nav").style.display = "none";
+  }
   function goStep(n) {
+    for (const id of ["reglages", "gearBtn"]) document.getElementById(id).classList.remove("active");
+    document.querySelector(".wizard-nav").style.display = "";
     currentStep = Math.max(0, Math.min(3, n));
     document.querySelectorAll(".step-btn").forEach((b, i) => {
       b.classList.toggle("active", i === currentStep);
@@ -526,7 +564,7 @@ body.depot::after{content:"";position:fixed;inset:8px;border:3px dashed var(--mi
     const itemsHtml = entries
       .map(([k, v]) => `<li><strong>${escapeHtml(k)}</strong> : ${escapeHtml(String(v))}</li>`)
       .join("");
-    box.innerHTML = `${note ? `<div style="margin-bottom:4px;"><strong>${isError ? "Erreur" : "Synthèse"} :</strong> ${escapeHtml(note)}</div>` : ""}${itemsHtml ? `<ul>${itemsHtml}</ul>` : ""}`;
+    box.innerHTML = `${note ? `<div style="margin-bottom:4px;"><strong>${isError ? "Erreur" : "Synthèse"} :</strong> <span>${escapeHtml(note)}</span></div>` : ""}${itemsHtml ? `<ul>${itemsHtml}</ul>` : ""}`;
     box.style.display = "block";
   }
 
@@ -651,13 +689,13 @@ body.depot::after{content:"";position:fixed;inset:8px;border:3px dashed var(--mi
       try {
         const parts = [{
           text: `Tu es un curateur musical. Réponds UNIQUEMENT en JSON valide :
-{"playlistName":"string","styles":["4 à 8 mots-clés courts en minuscule"],"styleReasons":{"mot_cle":"justification courte en français"},"artists":["0 à 5 artistes"],"themeTerms":["0 à 3 mots"],"tracks":[{"title":"string","artist":"string","reason":"lien concret avec la demande, 12 mots maximum, en français"}],"yearMin":null,"yearMax":null,"note":"1 phrase"}.
+{"playlistName":"string","styles":["4 à 8 mots-clés courts en minuscule"],"styleReasons":{"mot_cle":"justification courte en français"},"artists":["${document.getElementById("nbArtistes").value} artistes au maximum"],"themeTerms":["0 à 3 mots"],"tracks":[{"title":"string","artist":"string","reason":"lien concret avec la demande, 12 mots maximum, en français"}],"yearMin":null,"yearMax":null,"note":"1 phrase"}.
 themeTerms : seulement si la demande a un sujet précis (fête, saison, lieu...), les mots que l'on trouve dans les titres de chansons sur ce sujet (ex. "christmas", "noël"), sinon [].
-tracks : 30 chansons réelles qui réunissent TOUS les critères de la demande à la fois, les plus évidentes d'abord. Le lien avec la demande (titre, album, sujet ou genre) doit être évident ; sinon ne propose pas la chanson.
+tracks : ${document.getElementById("nbTitres").value} chansons réelles qui réunissent TOUS les critères de la demande à la fois, les plus évidentes d'abord. Le lien avec la demande (titre, album, sujet ou genre) doit être évident ; sinon ne propose pas la chanson.
 yearMin, yearMax : des années uniquement si la demande évoque une époque, sinon null.
 Description : ${promptText || "(image uniquement)"}`
         }];
-        if (langue === "en") parts.push({ text: "Write styleReasons, note and each track reason in English." });
+        if (langue !== "fr") parts.push({ text: `Write playlistName, styleReasons, note and each track reason in ${NOMS_LANGUES[langue]}. Never translate styles, themeTerms, song titles or artist names: they are Spotify search terms.` });
         if (aiImageDataUrl) parts.push({ inline_data: { mime_type: aiImageMime || "image/jpeg", data: aiImageDataUrl.split(",")[1] } });
         const cle = base64encode(await sha256(JSON.stringify([GEMINI_MODELS, parts])));
         const cache = lireCacheGemini().find(x => x.cle === cle);
@@ -676,8 +714,8 @@ Description : ${promptText || "(image uniquement)"}`
         selectedStyles = new Set((parsed.styles || []).map(s => String(s).toLowerCase().trim()).filter(Boolean));
         const textes = v => (Array.isArray(v) ? v : []).map(x => String(x).trim()).filter(Boolean);
         const termes = textes(parsed.themeTerms).slice(0, 3);
-        const titres = (Array.isArray(parsed.tracks) ? parsed.tracks : []).filter(x => x?.title && x?.artist).slice(0, 40).map(x => ({ title: String(x.title), artist: String(x.artist), reason: String(x.reason || "") }));
-        appliquerTheme(termes, titres, textes(parsed.artists));
+        const titres = (Array.isArray(parsed.tracks) ? parsed.tracks : []).filter(x => x?.title && x?.artist).slice(0, +document.getElementById("nbTitres").value).map(x => ({ title: String(x.title), artist: String(x.artist), reason: String(x.reason || "") }));
+        appliquerTheme(termes, titres, textes(parsed.artists).slice(0, +document.getElementById("nbArtistes").value));
         if (parsed.yearMin || parsed.yearMax) document.getElementById("anyTime").checked = false;
         else if (termes.length) document.getElementById("anyTime").checked = true;
         if (parsed.yearMin) document.getElementById("yearMin").value = parsed.yearMin;
@@ -708,7 +746,7 @@ Description : ${promptText || "(image uniquement)"}`
 
   async function connecterSpotify() {
     const clientId = document.getElementById("clientId").value.trim();
-    if (!clientId) return setStatus("Colle ton Spotify Client ID.");
+    if (!clientId) { goReglages(); return setStatus("Colle ton Spotify Client ID."); }
     localStorage.setItem("sp_client_id", clientId);
     const verifier = generateRandomString(64);
     const challenge = base64encode(await sha256(verifier));
@@ -725,6 +763,7 @@ Description : ${promptText || "(image uniquement)"}`
     accessToken = null;
     likesIndexes = false;
     existingTrackKeys.clear();
+    majEtatLikes();
     majBadgeAuth();
     setStatus("Déconnecté.");
   }
@@ -760,7 +799,7 @@ Description : ${promptText || "(image uniquement)"}`
 
   const quotaJusqua = () => +localStorage.getItem("ul_quota_until") || 0;
   const quotaActif = () => quotaJusqua() > Date.now();
-  const heureReprise = () => new Date(quotaJusqua()).toLocaleString(langue === "en" ? "en-GB" : "fr-BE", { weekday: "short", hour: "2-digit", minute: "2-digit" });
+  const heureReprise = () => new Date(quotaJusqua()).toLocaleString(LOCALES[langue], { weekday: "short", hour: "2-digit", minute: "2-digit" });
   let minuterieQuota = null;
   function majBoutonQuota() {
     const b = document.getElementById("goBtn");
@@ -812,6 +851,14 @@ Description : ${promptText || "(image uniquement)"}`
     if (!silencieux) setStatus(`${userPlaylists.length} playlists chargées.`);
   }
 
+  function majEtatLikes() {
+    document.getElementById("likesEtat").textContent = likesIndexes ? `${existingTrackKeys.size} titres likés indexés à ${likesHeure}.` : "Likés non indexés : ils le seront à la génération.";
+  }
+  async function actualiserLikes() {
+    if (enCours) return;
+    setStatus("Indexation de tes titres likés...");
+    try { await chargerLikes(); } catch (e) { setStatus(`Erreur : ${e.message}`); majEtatLikes(); }
+  }
   async function chargerLikes() {
     if (!accessToken) return setStatus("Connecte-toi d'abord.");
     existingTrackKeys.clear();
@@ -823,6 +870,8 @@ Description : ${promptText || "(image uniquement)"}`
       url = d.next || null; pages++;
     }
     likesIndexes = true;
+    likesHeure = new Date().toLocaleTimeString(LOCALES[langue], { hour: "2-digit", minute: "2-digit" });
+    majEtatLikes();
     setStatus(`${existingTrackKeys.size} titres likés indexés.`);
   }
 
@@ -885,19 +934,25 @@ Description : ${promptText || "(image uniquement)"}`
     const ecarter = (t, raison) => { urisEcartees.add(t.uri); motifs[raison] = (motifs[raison] || 0) + 1; };
     setStatus(`Collecte en cours (cible ${target} titres)...`);
 
-    for (const p of picks) {
-      let items = [p.data];
-      if (p.type === "album") {
-        try { items = (await spotifyFetch(`https://api.spotify.com/v1/albums/${p.data.id}/tracks?limit=50`)).items.map(t => ({ ...t, album: p.data })); }
-        catch (e) { return setStatus(`Album illisible (${p.label}) : ${e.message}`); }
-      }
-      for (const t of items) {
-        if (seenUri.has(t.uri)) continue;
-        const key = normKey(t.name, t.artists[0].name);
-        if (p.type === "album" && ((exExplicit && t.explicit) || t.artists.some(a => estBanni(a.name)))) continue;
-        seenUri.add(t.uri); seenKey.add(key);
-        collected.push({ why: p.type === "album" ? "Album choisi" : "Choisi par toi", uri: t.uri, title: t.name, artist: t.artists.map(x => x.name).join(", "), album: t.album?.name || "", year: (t.album?.release_date || "").slice(0, 4) });
-      }
+    const noter = (artiste, album) => {
+      const n = artiste.trim().toLowerCase();
+      if (n) seenArtists.add(n);
+      if (album) seenAlbums.add(`${album.trim().toLowerCase()}::${n}`);
+    };
+    const prendre = (t, why) => {
+      seenUri.add(t.uri); seenKey.add(normKey(t.name, t.artists[0].name));
+      noter(t.artists[0].name, t.album?.name || "");
+      collected.push({ why, uri: t.uri, title: t.name, artist: t.artists.map(x => x.name).join(", "), album: t.album?.name || "", year: (t.album?.release_date || "").slice(0, 4) });
+    };
+    // Titres désignés d'abord : ils échappent aux limites mais comptent dedans
+    for (const p of picks) if (p.type === "track" && !seenUri.has(p.data.uri)) prendre(p.data, "Choisi par toi");
+    const albums = [];
+    for (const p of picks.filter(x => x.type === "album")) {
+      try {
+        const items = (await spotifyFetch(`https://api.spotify.com/v1/albums/${p.data.id}/tracks?limit=50`)).items.map(t => ({ ...t, album: p.data }));
+        if (uniqArtist || uniqAlbum) items.sort(() => Math.random() - 0.5);
+        albums.push(items);
+      } catch (e) { return setStatus(`Album illisible (${p.label}) : ${e.message}`); }
     }
 
     // Lien évident entre un titre et la demande : sans lui, le titre est écarté
@@ -919,7 +974,7 @@ Description : ${promptText || "(image uniquement)"}`
       }
       return liens.length ? liens.slice(0, 2).join(" · ") : null;
     };
-    const essayer = (t, o, pourquoi) => {
+    const essayer = (t, o, pourquoi, designe) => {
         if (!t?.uri) return false;
         candidats++;
         if (seenUri.has(t.uri) || urisEcartees.has(t.uri)) { doublons++; return false; }
@@ -933,8 +988,8 @@ Description : ${promptText || "(image uniquement)"}`
         const normArtist = primaryArtist.trim().toLowerCase();
         const albumName = (t.album?.name || "").trim();
         const normAlbum = `${albumName.toLowerCase()}::${normArtist}`;
-        if (uniqArtist && normArtist && seenArtists.has(normArtist)) { ecarter(t, "artiste en double"); return false; }
-        if (uniqAlbum && albumName && seenAlbums.has(normAlbum)) { ecarter(t, "album en double"); return false; }
+        if (!designe && uniqArtist && normArtist && seenArtists.has(normArtist)) { ecarter(t, "artiste en double"); return false; }
+        if (!designe && uniqAlbum && albumName && seenAlbums.has(normAlbum)) { ecarter(t, "album en double"); return false; }
 
         const why = pourquoi || justifier(t, o);
         if (!why) { motifs["sans lien évident"] = (motifs["sans lien évident"] || 0) + 1; return false; }
@@ -962,15 +1017,27 @@ Description : ${promptText || "(image uniquement)"}`
 
     // D'abord les titres proposés par l'IA, vérifiés un à un dans le catalogue
     let introuvables = 0;
+    const reserveAlbums = albums.reduce((n, items) => n + (uniqArtist || uniqAlbum ? 1 : items.length), 0);
     const court = v => sansAccents(v.split(/ - | \(/)[0]).replace(/[^\p{L}\p{N}]/gu, "");
     const memeTitre = (a, b) => court(a) === court(b);
     for (const x of suggestions) {
-      if (!continuer()) break;
+      if (!continuer() || collected.length >= target - reserveAlbums) break;
       const net = v => v.replace(/"/g, "");
       const attendu = sansAccents(x.artist.split(/,|&| feat/i)[0].trim());
       const trouve = (await chercher(`track:"${net(x.title)}" artist:"${net(x.artist)}"`, 0)).find(t => t.artists.some(a => sansAccents(a.name).includes(attendu)) && memeTitre(t.name, x.title));
-      if (trouve) essayer(trouve, null, `IA : ${x.reason || "proposé pour la demande"}`); else introuvables++;
+      if (trouve) essayer(trouve, null, `IA : ${x.reason || "proposé pour la demande"}`, true); else introuvables++;
       setStatus(`Vérification des titres proposés : ${collected.length}/${target}...`);
+    }
+    // Albums désignés : les limites par artiste et par album s'appliquent
+    for (const items of albums) {
+      for (const t of items) {
+        const artiste = t.artists[0].name.trim().toLowerCase();
+        if (seenUri.has(t.uri) || seenKey.has(normKey(t.name, t.artists[0].name))) continue;
+        if ((exExplicit && t.explicit) || t.artists.some(a => estBanni(a.name))) continue;
+        if (uniqArtist && seenArtists.has(artiste)) continue;
+        if (uniqAlbum && seenAlbums.has(`${(t.album?.name || "").trim().toLowerCase()}::${artiste}`)) continue;
+        prendre(t, "Album choisi");
+      }
     }
 
     {
@@ -1065,7 +1132,15 @@ Description : ${promptText || "(image uniquement)"}`
 
   function escapeHtml(s) { return String(s).replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c])); }
 
+  function majReglagesIA() {
+    for (const [id, cle] of [["nbTitres", "ul_nb_titres"], ["nbArtistes", "ul_nb_artistes"]]) {
+      const v = document.getElementById(id).value;
+      document.getElementById(id + "Val").textContent = v;
+      localStorage.setItem(cle, v);
+    }
+  }
   function updateSummaryStrip() {
+    document.getElementById("targetVal").textContent = document.getElementById("targetCount").value;
     majPeriode();
     document.getElementById("selectedCount").textContent = selectedStyles.size;
     document.getElementById("selectedStylesSummary").textContent =
@@ -1121,6 +1196,7 @@ Description : ${promptText || "(image uniquement)"}`
       excludeAiHeuristic: document.getElementById("excludeAiHeuristic").checked,
       uniqueArtist: document.getElementById("uniqueArtist").checked, uniqueAlbum: document.getElementById("uniqueAlbum").checked,
       depth: document.getElementById("depth").value,
+      nbTitres: document.getElementById("nbTitres").value, nbArtistes: document.getElementById("nbArtistes").value,
       bannedArtists, activeAiPatterns: [...activeAiPatterns]
     };
     telecharger("regles_spotify_v4.json", JSON.stringify(data, null, 2), "application/json");
@@ -1140,7 +1216,7 @@ Description : ${promptText || "(image uniquement)"}`
       document.getElementById("anyTime").checked = !!d.anyTime;
       picks = d.picks || []; renderPicks();
       document.getElementById("themeInput").value = d.theme || "";
-      suggestions = Array.isArray(d.suggestions) ? d.suggestions : []; artistesIA = []; renderSuggestions();
+      suggestions = Array.isArray(d.suggestions) ? d.suggestions : []; suggestionsOrigine = [...suggestions]; artistesIA = []; renderSuggestions();
       document.getElementById("yearMin").value = d.yearMin || 1985;
       document.getElementById("yearMax").value = d.yearMax || 2026;
       document.getElementById("excludeExplicit").checked = d.excludeExplicit ?? true;
@@ -1151,6 +1227,7 @@ Description : ${promptText || "(image uniquement)"}`
       bannedArtists = Array.isArray(d.bannedArtists) ? d.bannedArtists : [];
       activeAiPatterns = new Set(Array.isArray(d.activeAiPatterns) ? d.activeAiPatterns : PRESET_AI);
       document.getElementById("depth").value = d.depth || 3; majProfondeur();
+      document.getElementById("nbTitres").value = d.nbTitres ?? 30; document.getElementById("nbArtistes").value = d.nbArtistes ?? 5; majReglagesIA();
       renderChips(); setStatus("Règles importées.");
     };
     r.readAsText(f);
@@ -1175,6 +1252,8 @@ Description : ${promptText || "(image uniquement)"}`
   if (savedId) document.getElementById("clientId").value = savedId;
   const savedGemini = localStorage.getItem("gemini_api_key");
   if (savedGemini) document.getElementById("geminiKey").value = savedGemini;
+  for (const [id, cle] of [["nbTitres", "ul_nb_titres"], ["nbArtistes", "ul_nb_artistes"]]) document.getElementById(id).value = localStorage.getItem(cle) ?? document.getElementById(id).value;
+  majReglagesIA();
   majBadgeAuth(); renderChips(); goStep(0); verifierCallbackOAuth();
   if (accessToken) chargerListePlaylists(true).catch(() => {});
 
@@ -1185,19 +1264,213 @@ Description : ${promptText || "(image uniquement)"}`
     document.getElementById("depthRange").textContent = `Résultats ${n.de + 1} à ${n.a + 10}`;
     document.getElementById("depthBox").style.background = ["#17562f", "#134526", "#0f351e", "#0c2617", "#09180f"][v - 1];
   }
-  const EN = {"Justification": "Why", "Album choisi": "Chosen album", "Choisi par toi": "Your pick", "Étape effacée.": "Step cleared.", "Effacer la liste de titres générée ?": "Clear the generated track list?", "Génération en cours : arrête-la avant d'effacer.": "Generation running: stop it before clearing.", "Thème obligatoire": "Required theme", "Ex : christmas, noël": "E.g. christmas, noël", "Chaque titre trouvé doit contenir l'un de ces mots (titre ou album).": "Every track found by search must contain one of these words (title or album).", "Glisser ou ajouter une photo": "Drop or add a photo", "Dépose une image.": "Drop an image.", "Ex : Vianney": "E.g. Vianney", "Playlist ajoutée à Spotify": "Playlist added to Spotify", "Publication incomplète": "Publishing incomplete", "Fermer": "Close", "Ouvrir dans Spotify": "Open in Spotify", "Image illisible : essaie un JPEG ou un PNG.": "Unreadable image: try a JPEG or PNG.", "Connexion Spotify": "Connect Spotify", "Déconnecter Spotify": "Disconnect Spotify", "Ambiance": "Mood", "Décrire et choisir les styles": "Describe and pick styles", "Artiste, album, titre, période": "Artist, album, track, period", "Filtres": "Filters", "Exclusions et anti-IA": "Exclusions and anti-AI", "Vérifier et publier": "Review and publish", "Qu'est-ce qu'on écoute ?": "What are we listening to?", "Décris une scène ou dépose une image pour obtenir des styles justifiés, puis affine avec les chips.": "Describe a scene or drop an image to get explained styles, then refine with the chips.", "Ajouter une image": "Add an image", "Analyser": "Analyze", "Sans clé Gemini : analyse locale.": "No Gemini key: local analysis.", "Retirer l'image": "Remove image", "Repli local immédiat": "Use local analysis now", "Mot-clé / style personnalisé": "Custom keyword / style", "Ajouter": "Add", "actifs": "active", "Aucun style sélectionné": "No style selected", "Tes sources": "Your sources", "Ajoute un artiste, un album ou un titre précis (connexion Spotify requise). Les albums et titres choisis entrent en premier dans la playlist.": "Add a specific artist, album or track (Spotify connection required). Chosen albums and tracks go into the playlist first.", "Artiste": "Artist", "Rechercher": "Search", "Titre": "Track", "Période": "Period", "Anytime (aucune restriction d'année)": "Anytime (no year restriction)", "Exclusions & filtre anti-IA": "Exclusions & anti-AI filter", "Applique tes garde-fous avant la génération : artistes bannis, likés, explicites, diversité et motifs IA heuristiques.": "Set your guardrails before generating: banned artists, liked songs, explicit, diversity and AI patterns.", "Artistes bannis": "Banned artists", "Motifs / labels suspects IA (cliquables)": "Suspected AI patterns / labels (clickable)", "Exclure les titres Explicit": "Exclude explicit tracks", "Exclure mes titres likés": "Exclude my liked songs", "Appliquer le filtre anti-IA (heuristique titre/album/motifs)": "Apply the anti-AI filter (heuristic)", "Un seul titre par artiste principal (anti-doublon artiste)": "One track per main artist", "Un seul titre par album (anti-doublon album)": "One track per album", "Spotify n'expose aucun flag officiel IA : ce filtre bloque les motifs sélectionnés. Combiner artiste unique et album unique peut réduire le volume sous la cible si peu de styles sont actifs.": "Spotify has no official AI flag: this filter blocks selected patterns. One per artist plus one per album may leave you under target.", "Indexer mes titres likés": "Index my liked songs", "Aperçu (": "Preview (", "titres) & publication": "tracks) & publishing", "Vérifie la sélection, retire les titres indésirables, puis crée ou mets à jour ta playlist via": "Review the selection, remove unwanted tracks, then create or update your playlist via", "Taille de la playlist (nombre de titres)": "Playlist size (number of tracks)", "Profondeur de recherche": "Search depth", "Action": "Action", "Créer une nouvelle playlist": "Create a new playlist", "Mettre à jour une playlist existante": "Update an existing playlist", "Nom de la nouvelle playlist": "New playlist name", "Playlist existante": "Existing playlist", "-- Charger playlists --": "-- Load playlists --", "Publique": "Public", "Remplacer le contenu existant (sinon ajouter)": "Replace existing content (otherwise add)", "Publier / Mettre à jour Spotify": "Publish / Update on Spotify", "Mélanger": "Shuffle", "Exporter CSV": "Export CSV", "Titre — Artiste": "Track — Artist", "Année": "Year", "← Précédent": "← Back", "Suivant →": "Next →", "Prêt.": "Ready.", "Générer la playlist": "Generate playlist", "Arrêter": "Stop", "Importer": "Import", "Ambiance ou scène": "Mood or scene", "Ex : road trip de nuit sous la pluie, mélancolique mais hypnotique": "E.g. night road trip in the rain, melancholic but hypnotic", "Année de début": "Start year", "Année de fin": "End year", "Ajouter un motif IA...": "Add an AI pattern...", "Clé API Gemini (optionnelle)": "Gemini API key (optional)", "Parcours en 4 étapes": "4-step journey", "Connecte Spotify pour rechercher.": "Connect Spotify to search.", "Aucun résultat.": "No results.", "Ajoute une description ou une image.": "Add a description or an image.", "Analyse Gemini en cours...": "Gemini is analyzing...", "Colle ton Spotify Client ID.": "Paste your Spotify Client ID.", "Déconnecté.": "Disconnected.", "Connecté ✓": "Connected ✓", "Connecte-toi d'abord.": "Connect first.", "Connecte-toi à Spotify pour la génération 100+ titres.": "Connect to Spotify to generate.", "Indexation de tes titres likés...": "Indexing your liked songs...", "Aucun titre à publier.": "No tracks to publish.", "Choisis une playlist existante.": "Pick an existing playlist.", "Règles importées.": "Rules imported.", "Rien à exporter.": "Nothing to export.", "Sélection par défaut": "Default selection", "Synthèse": "Summary", "Erreur": "Error", "Électronique": "Electronic", "Francophone": "French-speaking", "Monde & Latino": "World & Latin", "Classique & Ambiances": "Classical & Ambient", "Personnalisés / IA": "Custom / AI", "Surface": "Surface", "Rien que du connu, ou presque.": "Only the familiar, or close to it.", "Snorkeling": "Snorkeling", "On quitte l'autoroute, on garde le GPS.": "Off the highway, GPS still on.", "Plongée": "Dive", "On fouille les bacs, pas seulement la vitrine.": "Digging the crates, not just the window display.", "Grand bleu": "Deep Blue", "Là où le courant t'emmène.": "Wherever the current takes you.", "Abysses": "Abyss", "Même l'artiste avait oublié ce titre.": "Even the artist forgot this one."};
-  const REGLES = [["« (.*?) » dans le titre", "“$1” in the title"], ["« (.*?) » dans l'album", "“$1” in the album"], ["« (.*?) » dans le nom de l'artiste", "“$1” in the artist name"], ["Genre Spotify : ", "Spotify genre: "], ["Artiste suggéré par l'IA : ", "AI-suggested artist: "], ["Artiste choisi : ", "Chosen artist: "], ["^IA : ", "AI: "], ["^Vérification des titres proposés : (.*)\\.\\.\\.$", "Checking suggested tracks: $1..."], ["Titres proposés introuvables", "Suggested tracks not found"], ["^IA appliquée : (\\d+) mots-clés, (\\d+) titres proposés\\.$", "AI applied: $1 keywords, $2 suggested tracks."], ["^Analyse Gemini en cours\\.\\.\\. (\\d+) s$", "Gemini is analyzing... $1 s"], [" Réponse en cache\\.$", " Cached answer."], ["^Quota Spotify : réessaie après (.*)$", "Spotify quota: retry after $1"], ["^Quota Spotify dépassé\\. (\\d+) titres conservés\\. Réessaie après (.*)\\.$", "Spotify quota exceeded. $1 tracks kept. Retry after $2."], ["Quota Spotify dépassé\\. Réessaie après", "Spotify quota exceeded. Retry after"], ["^(\\d+) titres ajoutés sur (\\d+)$", "$1 of $2 tracks added"], ["^(\\d+) titres ajoutés$", "$1 tracks added"], ["^Recherche aléatoire : (.*) titres, (\\d+) requêtes\\.\\.\\.$", "Diving: $1 tracks, $2 requests..."], ["^Collecte en cours \\(cible (\\d+) titres\\)\\.\\.\\.$", "Collecting (target $1 tracks)..."], ["^(\\d+) titres collectés \\((\\d+) requêtes\\)", "$1 tracks collected ($2 requests)"], ["\\(cible non atteinte : ajoute des styles ou assouplis les filtres", "(under target: add styles or relax filters"], ["Recherches remontées en surface", "Searches moved up to the surface"], ["^Erreur : ", "Error: "], ["choisis au moins un style, un artiste, un album ou un titre\\.", "pick at least one style, artist, album or track."], ["^(\\d+) titres likés indexés\\.", "$1 liked songs indexed."], ["^(\\d+) playlists chargées\\.", "$1 playlists loaded."], ["^Dérivé du terme", "From the term"], ["^Analyse locale \\((\\d+) mots-clés\\)\\.", "Local analysis ($1 keywords)."], ["^Mode local : (\\d+) mots-clés justifiés\\.", "Local mode: $1 keywords explained."], ["^Propositions locales appliquées \\((\\d+) mots-clés\\)\\.", "Local suggestions applied ($1 keywords)."], ["^Résultats (\\d+) à (\\d+)$", "Results $1 to $2"], ["^-- Choisir une playlist \\((\\d+)\\) --", "-- Pick a playlist ($1) --"]].map(([a, b]) => [new RegExp(a), b]);
+  // Traductions : pour chaque texte français, [anglais, espagnol, allemand, italien]
+  const NOMS_LANGUES = { fr: "French", en: "English", es: "Spanish", de: "German", it: "Italian" };
+  const LOCALES = { fr: "fr-BE", en: "en-GB", es: "es-ES", de: "de-DE", it: "it-IT" };
+  const ORDRE = ["en", "es", "de", "it"];
+  const TEXTES = {
+    "Justification": ["Why", "Motivo", "Begründung", "Motivo"],
+    "Album choisi": ["Chosen album", "Álbum elegido", "Ausgewähltes Album", "Album scelto"],
+    "Choisi par toi": ["Your pick", "Tu elección", "Deine Wahl", "Scelta tua"],
+    "Étape effacée.": ["Step cleared.", "Paso borrado.", "Schritt geleert.", "Passaggio azzerato."],
+    "Effacer la liste de titres générée ?": ["Clear the generated track list?", "¿Borrar la lista de canciones generada?", "Erzeugte Titelliste löschen?", "Cancellare l'elenco di brani generato?"],
+    "Génération en cours : arrête-la avant d'effacer.": ["Generation running: stop it before clearing.", "Generación en curso: deténla antes de borrar.", "Erstellung läuft: Stoppe sie, bevor du löschst.", "Generazione in corso: fermala prima di cancellare."],
+    "Thème obligatoire": ["Required theme", "Tema obligatorio", "Pflichtthema", "Tema obbligatorio"],
+    "Ex : christmas, noël": ["E.g. christmas, noël", "P. ej.: christmas, noël", "z. B. christmas, noël", "Es.: christmas, noël"],
+    "Chaque titre trouvé doit contenir l'un de ces mots (titre ou album).": ["Every track found by search must contain one of these words (title or album).", "Cada canción encontrada debe contener una de estas palabras (título o álbum).", "Jeder gefundene Titel muss eines dieser Wörter enthalten (Titel oder Album).", "Ogni brano trovato deve contenere una di queste parole (titolo o album)."],
+    "Glisser ou ajouter une photo": ["Drop or add a photo", "Arrastra o añade una foto", "Foto ablegen oder hinzufügen", "Trascina o aggiungi una foto"],
+    "Dépose une image.": ["Drop an image.", "Suelta una imagen.", "Lege ein Bild ab.", "Trascina un'immagine."],
+    "Ex : Vianney": ["E.g. Vianney", "P. ej.: Vianney", "z. B. Vianney", "Es.: Vianney"],
+    "Playlist ajoutée à Spotify": ["Playlist added to Spotify", "Playlist añadida a Spotify", "Playlist zu Spotify hinzugefügt", "Playlist aggiunta a Spotify"],
+    "Publication incomplète": ["Publishing incomplete", "Publicación incompleta", "Veröffentlichung unvollständig", "Pubblicazione incompleta"],
+    "Fermer": ["Close", "Cerrar", "Schließen", "Chiudi"],
+    "Ouvrir dans Spotify": ["Open in Spotify", "Abrir en Spotify", "In Spotify öffnen", "Apri in Spotify"],
+    "Image illisible : essaie un JPEG ou un PNG.": ["Unreadable image: try a JPEG or PNG.", "Imagen ilegible: prueba con un JPEG o PNG.", "Bild nicht lesbar: Versuche JPEG oder PNG.", "Immagine illeggibile: prova con un JPEG o PNG."],
+    "Connexion Spotify": ["Connect Spotify", "Conectar Spotify", "Mit Spotify verbinden", "Collega Spotify"],
+    "Déconnecter Spotify": ["Disconnect Spotify", "Desconectar Spotify", "Spotify trennen", "Scollega Spotify"],
+    "Ambiance": ["Mood", "Ambiente", "Stimmung", "Atmosfera"],
+    "Décrire et choisir les styles": ["Describe and pick styles", "Describe y elige estilos", "Stile beschreiben und wählen", "Descrivi e scegli gli stili"],
+    "Artiste, album, titre, période": ["Artist, album, track, period", "Artista, álbum, canción, época", "Künstler, Album, Titel, Zeitraum", "Artista, album, brano, periodo"],
+    "Exclusions et anti-IA": ["Exclusions and anti-AI", "Exclusiones y anti-IA", "Ausschlüsse und Anti-KI", "Esclusioni e anti-IA"],
+    "Vérifier et publier": ["Review and publish", "Revisar y publicar", "Prüfen und veröffentlichen", "Controlla e pubblica"],
+    "Qu'est-ce qu'on écoute ?": ["What are we listening to?", "¿Qué escuchamos?", "Was hören wir?", "Cosa ascoltiamo?"],
+    "Décris une scène ou dépose une image pour obtenir des styles justifiés, puis affine avec les chips.": ["Describe a scene or drop an image to get explained styles, then refine with the chips.", "Describe una escena o suelta una imagen para obtener estilos justificados y afínalos con las etiquetas.", "Beschreibe eine Szene oder lege ein Bild ab, um begründete Stile zu erhalten, und verfeinere sie mit den Chips.", "Descrivi una scena o trascina un'immagine per ottenere stili motivati, poi affina con le etichette."],
+    "Analyser": ["Analyze", "Analizar", "Analysieren", "Analizza"],
+    "Sans clé Gemini : analyse locale.": ["No Gemini key: local analysis.", "Sin clave de Gemini: análisis local.", "Kein Gemini-Schlüssel: lokale Analyse.", "Nessuna chiave Gemini: analisi locale."],
+    "Retirer l'image": ["Remove image", "Quitar la imagen", "Bild entfernen", "Rimuovi immagine"],
+    "Repli local immédiat": ["Use local analysis now", "Usar análisis local ahora", "Jetzt lokal analysieren", "Usa subito l'analisi locale"],
+    "Mot-clé / style personnalisé": ["Custom keyword / style", "Palabra clave / estilo propio", "Eigenes Stichwort / eigener Stil", "Parola chiave / stile personalizzato"],
+    "Ajouter": ["Add", "Añadir", "Hinzufügen", "Aggiungi"],
+    "actifs": ["active", "activos", "aktiv", "attivi"],
+    "Aucun style sélectionné": ["No style selected", "Ningún estilo seleccionado", "Kein Stil ausgewählt", "Nessuno stile selezionato"],
+    "Ajoute un artiste, un album ou un titre précis (connexion Spotify requise). Les titres et albums choisis sont ajoutés à la playlist avant les recherches.": ["Add a specific artist, album or track (Spotify connection required). Chosen tracks and albums are added to the playlist before searching.", "Añade un artista, álbum o canción concretos (requiere conexión con Spotify). Las canciones y álbumes elegidos se añaden a la playlist antes de las búsquedas.", "Füge einen bestimmten Künstler, ein Album oder einen Titel hinzu (Spotify-Verbindung erforderlich). Gewählte Titel und Alben kommen vor den Suchergebnissen in die Playlist.", "Aggiungi un artista, un album o un brano preciso (serve il collegamento a Spotify). I brani e gli album scelti entrano nella playlist prima delle ricerche."],
+    "Titres proposés par l'IA, inclus en priorité": ["AI-suggested tracks, included first", "Canciones propuestas por la IA, incluidas con prioridad", "Von der KI vorgeschlagene Titel, bevorzugt aufgenommen", "Brani proposti dall'IA, inseriti con priorità"],
+    "Restaurer les titres retirés": ["Restore removed tracks", "Restaurar las canciones quitadas", "Entfernte Titel wiederherstellen", "Ripristina i brani rimossi"],
+    "Artiste": ["Artist", "Artista", "Künstler", "Artista"],
+    "Rechercher": ["Search", "Buscar", "Suchen", "Cerca"],
+    "Titre": ["Track", "Canción", "Titel", "Brano"],
+    "Période": ["Period", "Época", "Zeitraum", "Periodo"],
+    "Anytime (aucune restriction d'année)": ["Anytime (no year restriction)", "Cualquier época (sin límite de año)", "Beliebig (keine Jahresbeschränkung)", "Qualsiasi epoca (nessun limite di anno)"],
+    "Applique tes garde-fous avant la génération : artistes bannis, likés, explicites, diversité et motifs IA heuristiques.": ["Set your guardrails before generating: banned artists, liked songs, explicit, diversity and AI patterns.", "Define tus límites antes de generar: artistas vetados, canciones que te gustan, contenido explícito, diversidad y patrones de IA.", "Lege vor dem Erstellen deine Grenzen fest: gesperrte Künstler, Lieblingssongs, explizite Inhalte, Vielfalt und KI-Muster.", "Imposta i limiti prima di generare: artisti esclusi, brani preferiti, contenuti espliciti, varietà e schemi IA."],
+    "Artistes bannis": ["Banned artists", "Artistas vetados", "Gesperrte Künstler", "Artisti esclusi"],
+    "Motifs / labels suspects IA (cliquables)": ["Suspected AI patterns / labels (clickable)", "Patrones / sellos sospechosos de IA (clicables)", "KI-verdächtige Muster / Labels (anklickbar)", "Schemi / etichette sospetti IA (cliccabili)"],
+    "Exclure les titres Explicit": ["Exclude explicit tracks", "Excluir canciones explícitas", "Explizite Titel ausschließen", "Escludi i brani espliciti"],
+    "Exclure mes titres likés": ["Exclude my liked songs", "Excluir mis canciones que me gustan", "Meine Lieblingssongs ausschließen", "Escludi i brani che mi piacciono"],
+    "Appliquer le filtre anti-IA (heuristique titre/album/motifs)": ["Apply the anti-AI filter (heuristic)", "Aplicar el filtro anti-IA (heurística)", "Anti-KI-Filter anwenden (Heuristik)", "Applica il filtro anti-IA (euristico)"],
+    "Un seul titre par artiste principal (anti-doublon artiste)": ["One track per main artist", "Una sola canción por artista principal", "Nur ein Titel pro Hauptkünstler", "Un solo brano per artista principale"],
+    "Un seul titre par album (anti-doublon album)": ["One track per album", "Una sola canción por álbum", "Nur ein Titel pro Album", "Un solo brano per album"],
+    "Les limites par artiste et par album ne s'appliquent pas aux titres désignés par toi ou par l'IA.": ["Artist and album limits do not apply to tracks named by you or by the AI.", "Los límites por artista y álbum no se aplican a las canciones indicadas por ti o por la IA.", "Die Grenzen pro Künstler und Album gelten nicht für Titel, die du oder die KI benennen.", "I limiti per artista e album non valgono per i brani indicati da te o dall'IA."],
+    "Spotify n'expose aucun flag officiel IA : ce filtre bloque les motifs sélectionnés. Combiner artiste unique et album unique peut réduire le volume sous la cible si peu de styles sont actifs.": ["Spotify has no official AI flag: this filter blocks selected patterns. One per artist plus one per album may leave you under target.", "Spotify no ofrece ninguna marca oficial de IA: el filtro bloquea los patrones elegidos. Combinar ambos límites puede dejarte por debajo del objetivo con pocos estilos.", "Spotify bietet keine offizielle KI-Kennzeichnung: Dieser Filter blockiert die gewählten Muster. Beide Grenzen zusammen können bei wenigen Stilen unter dem Ziel bleiben.", "Spotify non offre un contrassegno IA ufficiale: il filtro blocca gli schemi selezionati. Con entrambi i limiti e pochi stili si può restare sotto l'obiettivo."],
+    "Likés non indexés : ils le seront à la génération.": ["Liked songs not indexed yet: they will be when you generate.", "Canciones sin indexar: se indexarán al generar.", "Lieblingssongs noch nicht indexiert: Das geschieht beim Erstellen.", "Preferiti non ancora indicizzati: lo saranno alla generazione."],
+    "Actualiser": ["Refresh", "Actualizar", "Aktualisieren", "Aggiorna"],
+    "Aperçu (": ["Preview (", "Vista previa (", "Vorschau (", "Anteprima ("],
+    "titres) & publication": ["tracks) & publishing", "canciones) y publicación", "Titel) & Veröffentlichung", "brani) e pubblicazione"],
+    "Vérifie la sélection, retire les titres indésirables, puis crée ou mets à jour ta playlist via": ["Review the selection, remove unwanted tracks, then create or update your playlist via", "Revisa la selección, quita lo que no quieras y crea o actualiza tu playlist mediante", "Prüfe die Auswahl, entferne Unerwünschtes und erstelle oder aktualisiere dann deine Playlist über", "Controlla la selezione, togli ciò che non vuoi, poi crea o aggiorna la playlist tramite"],
+    "Taille de la playlist (nombre de titres)": ["Playlist size (number of tracks)", "Tamaño de la playlist (número de canciones)", "Größe der Playlist (Anzahl Titel)", "Dimensione della playlist (numero di brani)"],
+    "Profondeur de recherche": ["Search depth", "Profundidad de búsqueda", "Suchtiefe", "Profondità di ricerca"],
+    "Action": ["Action", "Acción", "Aktion", "Azione"],
+    "Créer une nouvelle playlist": ["Create a new playlist", "Crear una playlist nueva", "Neue Playlist erstellen", "Crea una nuova playlist"],
+    "Mettre à jour une playlist existante": ["Update an existing playlist", "Actualizar una playlist existente", "Bestehende Playlist aktualisieren", "Aggiorna una playlist esistente"],
+    "Nom de la nouvelle playlist": ["New playlist name", "Nombre de la nueva playlist", "Name der neuen Playlist", "Nome della nuova playlist"],
+    "Playlist existante": ["Existing playlist", "Playlist existente", "Bestehende Playlist", "Playlist esistente"],
+    "-- Charger playlists --": ["-- Load playlists --", "-- Cargar playlists --", "-- Playlists laden --", "-- Carica playlist --"],
+    "Publique": ["Public", "Pública", "Öffentlich", "Pubblica"],
+    "Remplacer le contenu existant (sinon ajouter)": ["Replace existing content (otherwise add)", "Reemplazar el contenido (si no, añadir)", "Vorhandenen Inhalt ersetzen (sonst ergänzen)", "Sostituisci il contenuto (altrimenti aggiungi)"],
+    "Publier / Mettre à jour Spotify": ["Publish / Update on Spotify", "Publicar / actualizar en Spotify", "Auf Spotify veröffentlichen / aktualisieren", "Pubblica / aggiorna su Spotify"],
+    "Mélanger": ["Shuffle", "Mezclar", "Mischen", "Mescola"],
+    "Exporter CSV": ["Export CSV", "Exportar CSV", "CSV exportieren", "Esporta CSV"],
+    "Titre — Artiste": ["Track — Artist", "Canción — Artista", "Titel — Künstler", "Brano — Artista"],
+    "Année": ["Year", "Año", "Jahr", "Anno"],
+    "← Précédent": ["← Back", "← Anterior", "← Zurück", "← Indietro"],
+    "Suivant →": ["Next →", "Siguiente →", "Weiter →", "Avanti →"],
+    "Prêt.": ["Ready.", "Listo.", "Bereit.", "Pronto."],
+    "Générer la playlist": ["Generate playlist", "Generar la playlist", "Playlist erstellen", "Genera la playlist"],
+    "Arrêter": ["Stop", "Detener", "Stoppen", "Ferma"],
+    "Importer": ["Import", "Importar", "Importieren", "Importa"],
+    "Export JSON": ["Export JSON", "Exportar JSON", "JSON exportieren", "Esporta JSON"],
+    "Diag": ["Diag", "Diagnóstico", "Diagnose", "Diagnostica"],
+    "Clear": ["Clear", "Borrar", "Zurücksetzen", "Svuota"],
+    "Settings": ["Settings", "Ajustes", "Einstellungen", "Impostazioni"],
+    "Langue": ["Language", "Idioma", "Sprache", "Lingua"],
+    "Clé API Gemini": ["Gemini API key", "Clave API de Gemini", "Gemini-API-Schlüssel", "Chiave API Gemini"],
+    "Titres proposés par Gemini": ["Tracks suggested by Gemini", "Canciones propuestas por Gemini", "Von Gemini vorgeschlagene Titel", "Brani proposti da Gemini"],
+    "Artistes proposés par Gemini": ["Artists suggested by Gemini", "Artistas propuestos por Gemini", "Von Gemini vorgeschlagene Künstler", "Artisti proposti da Gemini"],
+    "Ambiance ou scène": ["Mood or scene", "Ambiente o escena", "Stimmung oder Szene", "Atmosfera o scena"],
+    "Ex : road trip de nuit sous la pluie, mélancolique mais hypnotique": ["E.g. night road trip in the rain, melancholic but hypnotic", "P. ej.: viaje nocturno bajo la lluvia, melancólico pero hipnótico", "z. B. nächtlicher Roadtrip im Regen, melancholisch und doch hypnotisch", "Es.: viaggio notturno sotto la pioggia, malinconico ma ipnotico"],
+    "Ex: math rock, dub techno, dark folk": ["E.g. math rock, dub techno, dark folk", "P. ej.: math rock, dub techno, dark folk", "z. B. math rock, dub techno, dark folk", "Es.: math rock, dub techno, dark folk"],
+    "Ex : Radiohead": ["E.g. Radiohead", "P. ej.: Radiohead", "z. B. Radiohead", "Es.: Radiohead"],
+    "Ex : OK Computer": ["E.g. OK Computer", "P. ej.: OK Computer", "z. B. OK Computer", "Es.: OK Computer"],
+    "Ex : Paranoid Android": ["E.g. Paranoid Android", "P. ej.: Paranoid Android", "z. B. Paranoid Android", "Es.: Paranoid Android"],
+    "Année de début": ["Start year", "Año inicial", "Startjahr", "Anno iniziale"],
+    "Année de fin": ["End year", "Año final", "Endjahr", "Anno finale"],
+    "Ajouter un motif IA...": ["Add an AI pattern...", "Añadir un patrón de IA...", "KI-Muster hinzufügen...", "Aggiungi uno schema IA..."],
+    "Clé API Gemini (optionnelle)": ["Gemini API key (optional)", "Clave API de Gemini (opcional)", "Gemini-API-Schlüssel (optional)", "Chiave API Gemini (facoltativa)"],
+    "Parcours en 4 étapes": ["4-step journey", "Recorrido en 4 pasos", "Ablauf in 4 Schritten", "Percorso in 4 passaggi"],
+    "Connecte Spotify pour rechercher.": ["Connect Spotify to search.", "Conecta Spotify para buscar.", "Verbinde Spotify, um zu suchen.", "Collega Spotify per cercare."],
+    "Aucun résultat.": ["No results.", "Sin resultados.", "Keine Ergebnisse.", "Nessun risultato."],
+    "Ajoute une description ou une image.": ["Add a description or an image.", "Añade una descripción o una imagen.", "Füge eine Beschreibung oder ein Bild hinzu.", "Aggiungi una descrizione o un'immagine."],
+    "Analyse Gemini en cours...": ["Gemini is analyzing...", "Gemini está analizando...", "Gemini analysiert...", "Gemini sta analizzando..."],
+    "Colle ton Spotify Client ID.": ["Paste your Spotify Client ID.", "Pega tu Spotify Client ID.", "Füge deine Spotify Client ID ein.", "Incolla il tuo Spotify Client ID."],
+    "Déconnecté.": ["Disconnected.", "Desconectado.", "Getrennt.", "Scollegato."],
+    "Connecté ✓": ["Connected ✓", "Conectado ✓", "Verbunden ✓", "Collegato ✓"],
+    "Connecte-toi d'abord.": ["Connect first.", "Conéctate primero.", "Verbinde dich zuerst.", "Prima collegati."],
+    "Connecte-toi à Spotify pour la génération 100+ titres.": ["Connect to Spotify to generate.", "Conéctate a Spotify para generar.", "Verbinde dich mit Spotify, um die Playlist zu erstellen.", "Collegati a Spotify per generare."],
+    "Indexation de tes titres likés...": ["Indexing your liked songs...", "Indexando tus canciones que te gustan...", "Deine Lieblingssongs werden indexiert...", "Indicizzazione dei brani che ti piacciono..."],
+    "Aucun titre à publier.": ["No tracks to publish.", "No hay canciones para publicar.", "Keine Titel zum Veröffentlichen.", "Nessun brano da pubblicare."],
+    "Choisis une playlist existante.": ["Pick an existing playlist.", "Elige una playlist existente.", "Wähle eine bestehende Playlist.", "Scegli una playlist esistente."],
+    "Règles importées.": ["Rules imported.", "Reglas importadas.", "Regeln importiert.", "Regole importate."],
+    "Rien à exporter.": ["Nothing to export.", "Nada que exportar.", "Nichts zu exportieren.", "Niente da esportare."],
+    "Sélection par défaut": ["Default selection", "Selección predeterminada", "Standardauswahl", "Selezione predefinita"],
+    "Synthèse": ["Summary", "Resumen", "Zusammenfassung", "Sintesi"],
+    "Erreur": ["Error", "Error", "Fehler", "Errore"],
+    "Électronique": ["Electronic", "Electrónica", "Elektronisch", "Elettronica"],
+    "Francophone": ["French-speaking", "En francés", "Französischsprachig", "Francofona"],
+    "Monde & Latino": ["World & Latin", "Músicas del mundo y latina", "Welt & Latin", "World e latina"],
+    "Classique & Ambiances": ["Classical & Ambient", "Clásica y ambiental", "Klassik & Ambient", "Classica e ambient"],
+    "Personnalisés / IA": ["Custom / AI", "Propios / IA", "Eigene / KI", "Personalizzati / IA"],
+    "Surface": ["Surface", "Superficie", "Oberfläche", "Superficie"],
+    "Rien que du connu, ou presque.": ["Only the familiar, or close to it.", "Solo lo conocido, o casi.", "Nur Bekanntes, oder fast.", "Solo il noto, o quasi."],
+    "Snorkeling": ["Snorkeling", "Snorkel", "Schnorcheln", "Snorkeling"],
+    "On quitte l'autoroute, on garde le GPS.": ["Off the highway, GPS still on.", "Dejamos la autopista, pero con el GPS.", "Runter von der Autobahn, das Navi bleibt an.", "Usciti dall'autostrada, col navigatore acceso."],
+    "Plongée": ["Dive", "Buceo", "Tauchgang", "Immersione"],
+    "On fouille les bacs, pas seulement la vitrine.": ["Digging the crates, not just the window display.", "Rebuscamos en las cubetas, no solo en el escaparate.", "Wir wühlen in den Kisten, nicht nur im Schaufenster.", "Si fruga nelle casse, non solo in vetrina."],
+    "Grand bleu": ["Deep Blue", "El gran azul", "Das große Blau", "Grande blu"],
+    "Là où le courant t'emmène.": ["Wherever the current takes you.", "Donde te lleve la corriente.", "Wohin die Strömung dich trägt.", "Dove ti porta la corrente."],
+    "Abysses": ["Abyss", "Abismo", "Abgrund", "Abissi"],
+    "Même l'artiste avait oublié ce titre.": ["Even the artist forgot this one.", "Hasta el artista había olvidado esta canción.", "Selbst der Künstler hatte diesen Titel vergessen.", "Anche l'artista aveva dimenticato questo brano."]
+  };
+  const REGLES = [
+    ["« (.*?) » dans le titre", "“$1” in the title", "«$1» en el título", "„$1“ im Titel", "“$1” nel titolo"],
+    ["« (.*?) » dans l'album", "“$1” in the album", "«$1» en el álbum", "„$1“ im Album", "“$1” nell'album"],
+    ["« (.*?) » dans le nom de l'artiste", "“$1” in the artist name", "«$1» en el nombre del artista", "„$1“ im Künstlernamen", "“$1” nel nome dell'artista"],
+    ["Genre Spotify : ", "Spotify genre: ", "Género de Spotify: ", "Spotify-Genre: ", "Genere Spotify: "],
+    ["Artiste suggéré par l'IA : ", "AI-suggested artist: ", "Artista propuesto por la IA: ", "Von der KI vorgeschlagener Künstler: ", "Artista proposto dall'IA: "],
+    ["Artiste choisi : ", "Chosen artist: ", "Artista elegido: ", "Gewählter Künstler: ", "Artista scelto: "],
+    ["^IA : ", "AI: ", "IA: ", "KI: ", "IA: "],
+    ["^Vérification des titres proposés : (.*)\\.\\.\\.$", "Checking suggested tracks: $1...", "Comprobando canciones propuestas: $1...", "Vorgeschlagene Titel werden geprüft: $1...", "Verifica dei brani proposti: $1..."],
+    ["Titres proposés introuvables : (\\d+)", "Suggested tracks not found: $1", "Canciones propuestas no encontradas: $1", "Vorgeschlagene Titel nicht gefunden: $1", "Brani proposti non trovati: $1"],
+    ["^IA appliquée : (\\d+) mots-clés, (\\d+) titres proposés\\.$", "AI applied: $1 keywords, $2 suggested tracks.", "IA aplicada: $1 palabras clave, $2 canciones propuestas.", "KI angewendet: $1 Stichwörter, $2 vorgeschlagene Titel.", "IA applicata: $1 parole chiave, $2 brani proposti."],
+    ["^Analyse Gemini en cours\\.\\.\\. (\\d+) s$", "Gemini is analyzing... $1 s", "Gemini está analizando... $1 s", "Gemini analysiert... $1 s", "Gemini sta analizzando... $1 s"],
+    ["^Gemini \\((.*)\\) : (\\d+) mots-clés justifiés\\.", "Gemini ($1): $2 keywords explained.", "Gemini ($1): $2 palabras clave justificadas.", " Antwort aus dem Cache.", " Risposta dalla cache."],
+    [" Réponse en cache\\.$", " Cached answer.", " Respuesta en caché.", "Gemini ($1): $2 Stichwörter begründet.", "Gemini ($1): $2 parole chiave motivate."],
+    ["^Propositions par (.*)\\.$", "Suggestions by $1.", "Propuestas de $1.", "Vorschläge von $1.", "Proposte di $1."],
+    ["^Quota Spotify : réessaie après (.*)$", "Spotify quota: retry after $1", "Cuota de Spotify: reintenta después de $1", "Spotify-Kontingent: erneut versuchen nach $1", "Quota Spotify: riprova dopo $1"],
+    ["^Quota Spotify dépassé\\. (\\d+) titres conservés\\. Réessaie après (.*)\\.$", "Spotify quota exceeded. $1 tracks kept. Retry after $2.", "Cuota de Spotify superada. Se conservan $1 canciones. Reintenta después de $2.", "Spotify-Kontingent überschritten. $1 Titel behalten. Erneut versuchen nach $2.", "Quota Spotify superata. $1 brani conservati. Riprova dopo $2."],
+    ["Quota Spotify dépassé\\. Réessaie après", "Spotify quota exceeded. Retry after", "Cuota de Spotify superada. Reintenta después de", "Spotify-Kontingent überschritten. Erneut versuchen nach", "Quota Spotify superata. Riprova dopo"],
+    ["^(\\d+) titres ajoutés sur (\\d+)$", "$1 of $2 tracks added", "$1 de $2 canciones añadidas", "$1 von $2 Titeln hinzugefügt", "$1 brani aggiunti su $2"],
+    ["^(\\d+) titres ajoutés$", "$1 tracks added", "$1 canciones añadidas", "$1 Titel hinzugefügt", "$1 brani aggiunti"],
+    ["^Recherche aléatoire : (.*) titres, (\\d+) requêtes\\.\\.\\.$", "Diving: $1 tracks, $2 requests...", "Buceando: $1 canciones, $2 peticiones...", "Tauchgang: $1 Titel, $2 Anfragen...", "Immersione: $1 brani, $2 richieste..."],
+    ["^Collecte en cours \\(cible (\\d+) titres\\)\\.\\.\\.$", "Collecting (target $1 tracks)...", "Recopilando (objetivo: $1 canciones)...", "Titel werden gesammelt (Ziel: $1)...", "Raccolta in corso (obiettivo: $1 brani)..."],
+    ["^(\\d+) titres collectés \\((\\d+) requêtes\\)", "$1 tracks collected ($2 requests)", "$1 canciones reunidas ($2 peticiones)", "$1 Titel gesammelt ($2 Anfragen)", "$1 brani raccolti ($2 richieste)"],
+    ["\\(cible non atteinte : ajoute des styles ou assouplis les filtres", "(under target: add styles or relax filters", "(objetivo no alcanzado: añade estilos o relaja los filtros", "(Ziel nicht erreicht: Stile hinzufügen oder Filter lockern", "(obiettivo non raggiunto: aggiungi stili o allenta i filtri"],
+    [" ; écartés : ", "; discarded: ", "; descartadas: ", "; verworfen: ", "; scartati: "],
+    ["(\\d+) artiste banni", "$1 banned artist", "artista vetado: $1", "$1 gesperrter Künstler", "$1 artista escluso"],
+    ["(\\d+) explicit", "$1 explicit", "explícitas: $1", "$1 explizit", "$1 espliciti"],
+    ["(\\d+) déjà liké", "$1 already liked", "ya te gustan: $1", "$1 bereits gemocht", "$1 già tra i preferiti"],
+    ["(\\d+) artiste en double", "$1 duplicate artist", "artista repetido: $1", "$1 doppelter Künstler", "$1 artista doppio"],
+    ["(\\d+) album en double", "$1 duplicate album", "álbum repetido: $1", "$1 doppeltes Album", "$1 album doppio"],
+    ["(\\d+) sans lien évident", "$1 no clear link", "sin relación clara: $1", "$1 ohne klaren Bezug", "$1 senza legame evidente"],
+    ["(\\d+) motif IA", "$1 AI pattern", "patrón de IA: $1", "$1 KI-Muster", "$1 schema IA"],
+    ["Recherches remontées en surface : (\\d+)", "Searches moved up to the surface: $1", "Búsquedas subidas a la superficie: $1", "Suchen zur Oberfläche zurückgeholt: $1", "Ricerche riportate in superficie: $1"],
+    ["(\\d+) titres\\. Arrêt après 5 échecs de suite : ", "$1 tracks. Stopped after 5 failures in a row: ", "$1 canciones. Detenido tras 5 fallos seguidos: ", "$1 Titel. Nach 5 Fehlern in Folge gestoppt: ", "$1 brani. Interrotto dopo 5 errori di fila: "],
+    ["^Erreur publication : ", "Publishing error: ", "Error de publicación: ", "Fehler beim Veröffentlichen: ", "Errore di pubblicazione: "],
+    ["^Erreur Gemini : ", "Gemini error: ", "Error de Gemini: ", "Gemini-Fehler: ", "Errore Gemini: "],
+    ["^Erreur : ", "Error: ", "Error: ", "Fehler: ", "Errore: "],
+    ["^Échec Gemini ", "Gemini failed ", "Fallo de Gemini ", "Gemini fehlgeschlagen ", "Gemini non riuscito "],
+    ["\\. Clique sur « Repli local immédiat » pour continuer\\.$", ". Click “Use local analysis now” to continue.", ". Pulsa «Usar análisis local ahora» para continuar.", ". Klicke auf „Jetzt lokal analysieren“, um fortzufahren.", ". Clicca su “Usa subito l'analisi locale” per continuare."],
+    ["^Recherche impossible : ", "Search failed: ", "No se pudo buscar: ", "Suche fehlgeschlagen: ", "Ricerca non riuscita: "],
+    ["^Image chargée : ", "Image loaded: ", "Imagen cargada: ", "Bild geladen: ", "Immagine caricata: "],
+    ["^Échec token: ", "Token failed: ", "Fallo del token: ", "Token fehlgeschlagen: ", "Token non riuscito: "],
+    ["^Token expiré\\.", "Session expired.", "Sesión caducada.", "Sitzung abgelaufen.", "Sessione scaduta."],
+    ["^Album illisible ", "Unreadable album ", "No se pudo leer el álbum ", "Album nicht lesbar ", "Album illeggibile "],
+    ["^Génération annulée, likés non indexés : ", "Generation cancelled, liked songs not indexed: ", "Generación cancelada, canciones sin indexar: ", "Erstellung abgebrochen, Lieblingssongs nicht indexiert: ", "Generazione annullata, preferiti non indicizzati: "],
+    ["choisis au moins un style, un artiste, un album ou un titre\\.", "pick at least one style, artist, album or track.", "elige al menos un estilo, artista, álbum o canción.", "wähle mindestens einen Stil, Künstler, ein Album oder einen Titel.", "scegli almeno uno stile, un artista, un album o un brano."],
+    ["^(\\d+) titres likés indexés à (.*)\\.$", "$1 liked songs indexed at $2.", "$1 canciones indexadas a las $2.", "$1 Lieblingssongs um $2 indexiert.", "$1 brani preferiti indicizzati alle $2."],
+    ["^(\\d+) titres likés indexés\\.$", "$1 liked songs indexed.", "$1 canciones indexadas.", "$1 Lieblingssongs indexiert.", "$1 brani preferiti indicizzati."],
+    ["^(\\d+) playlists chargées\\.", "$1 playlists loaded.", "$1 playlists cargadas.", "$1 Playlists geladen.", "$1 playlist caricate."],
+    ["^Dérivé du terme", "From the term", "Derivado del término", "Abgeleitet vom Begriff", "Derivato dal termine"],
+    ["^Analyse locale \\((\\d+) mots-clés\\)\\.", "Local analysis ($1 keywords).", "Análisis local ($1 palabras clave).", "Lokale Analyse ($1 Stichwörter).", "Analisi locale ($1 parole chiave)."],
+    ["^Mode local : (\\d+) mots-clés justifiés\\.", "Local mode: $1 keywords explained.", "Modo local: $1 palabras clave justificadas.", "Lokaler Modus: $1 Stichwörter begründet.", "Modalità locale: $1 parole chiave motivate."],
+    ["^Propositions locales appliquées \\((\\d+) mots-clés\\)\\.", "Local suggestions applied ($1 keywords).", "Propuestas locales aplicadas ($1 palabras clave).", "Lokale Vorschläge angewendet ($1 Stichwörter).", "Proposte locali applicate ($1 parole chiave)."],
+    ["^Résultats (\\d+) à (\\d+)$", "Results $1 to $2", "Resultados $1 a $2", "Ergebnisse $1 bis $2", "Risultati da $1 a $2"],
+    ["^-- Choisir une playlist \\((\\d+)\\) --", "-- Pick a playlist ($1) --", "-- Elige una playlist ($1) --", "-- Playlist wählen ($1) --", "-- Scegli una playlist ($1) --"],
+    ["^ \\((\\d+) titres\\)\\.", " ($1 tracks).", " ($1 canciones).", " ($1 Titel).", " ($1 brani)."],
+    ["^Synthèse :$", "Summary:", "Resumen:", "Zusammenfassung:", "Sintesi:"],
+    ["^Erreur :$", "Error:", "Error:", "Fehler:", "Errore:"]
+  ].map(([motif, ...textes]) => [new RegExp(motif), textes]);
   let langue = localStorage.getItem("ul_lang") || "fr";
+  if (!(langue in NOMS_LANGUES)) langue = "fr";
   function traduire(fr) {
-    if (langue !== "en") return fr;
+    const i = ORDRE.indexOf(langue);
+    if (i < 0) return fr;
     const cle = fr.trim().replace(/\s+/g, " ");
-    if (EN[cle]) return fr.replace(fr.trim(), () => EN[cle]);
+    if (TEXTES[cle]) return fr.replace(fr.trim(), () => TEXTES[cle][i]);
     const cat = cle.match(/^(.*) \((\d+)\)$/);
-    if (cat && EN[cat[1]]) return `${EN[cat[1]]} (${cat[2]})`;
-    return REGLES.reduce((t, [r, b]) => t.replace(r, b), fr);
+    if (cat && TEXTES[cat[1]]) return `${TEXTES[cat[1]][i]} (${cat[2]})`;
+    return REGLES.reduce((t, [r, textes]) => t.replace(r, textes[i]), fr);
   }
   // Ni les données Spotify ni les styles (termes de recherche) ne sont traduits
-  const EXCLUS = "script, style, #trackList td:nth-child(2), .res, .chip, .tag, #selectedStylesSummary .x, #confirmNom";
+  const EXCLUS = "script, style, #langue, #trackList td:nth-child(2), .res, .chip, .tag, #selectedStylesSummary .x, #confirmNom";
   function appliquer(noeud) {
     if (noeud.nodeType === 3) {
       if (noeud.parentElement?.closest(EXCLUS)) return;
@@ -1205,7 +1478,7 @@ Description : ${promptText || "(image uniquement)"}`
       noeud._vu = traduire(noeud._fr);
       if (noeud.nodeValue !== noeud._vu) noeud.nodeValue = noeud._vu;
     } else if (noeud.nodeType === 1) {
-      for (const att of ["placeholder", "aria-label"]) {
+      for (const att of ["placeholder", "aria-label", "title"]) {
         if (!noeud.hasAttribute(att)) continue;
         noeud["_" + att] ??= noeud.getAttribute(att);
         noeud.setAttribute(att, traduire(noeud["_" + att]));
@@ -1215,7 +1488,8 @@ Description : ${promptText || "(image uniquement)"}`
   }
   function changerLangue(l) {
     langue = l; localStorage.setItem("ul_lang", l);
-    document.documentElement.lang = l; document.getElementById("langue").value = l;
+    document.documentElement.lang = l;
+    document.getElementById("langue").value = l;
     appliquer(document.body);
   }
   new MutationObserver(ms => ms.forEach(m => m.type === "characterData" ? appliquer(m.target) : m.addedNodes.forEach(appliquer)))
