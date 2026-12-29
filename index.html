@@ -80,11 +80,20 @@ footer button{background:none;color:var(--muted);border-color:var(--line);font-w
 .timeline input:disabled{opacity:.3}.bornes{display:flex;justify-content:space-between;color:var(--muted)}.bornes strong{color:var(--text);font-size:18px}
 #step-3 .box .row{align-items:flex-start}#publishMode,#playlistName,#existingPlaylistSelect{height:42px;line-height:24px}
 .brand{display:flex;gap:14px;align-items:center}.brand h1{font-size:34px;letter-spacing:-.02em;line-height:1}.brand h1 span{color:var(--mint)}
-.depth{display:flex;gap:14px;align-items:center}
-.depth input{writing-mode:vertical-lr;height:180px;width:28px;accent-color:var(--go)}
-.depth ol{height:180px;margin:0;padding:0;list-style:none;display:flex;flex-direction:column;justify-content:space-between;font-weight:700}
-.depth>div{flex:1;min-width:0;height:180px;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:8px;padding:0 8px}
-#depthBox>.col{flex:1 1 320px}#depthBox .hint,#depthBox label{color:#D5E5DA}.depth strong{font-size:18px}
+.duo{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin:12px 0 18px}
+.carte{display:flex;flex-direction:column;gap:10px;border:1px solid var(--line);border-radius:10px;padding:16px;min-width:0}
+#sizeCard{background:var(--panel)}
+.tete{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:4px 12px;min-height:36px}.tete label{margin:0;color:var(--text);font-weight:700}
+.val{margin-left:auto;text-align:right;color:#D0D0D0;font-size:13px}.val output,.val strong{font-size:26px;font-weight:700;color:var(--mint)}.val strong{color:var(--go)}
+.carte input{width:100%;margin:0;min-height:32px;accent-color:var(--mint)}#depth{accent-color:var(--go)}
+.reperes{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:24px;font-size:12px;color:#D0D0D0}
+.reperes strong{font-size:15px;color:var(--text);text-align:center}.plage-etroite{display:none}
+@media(max-width:760px){.duo{grid-template-columns:1fr}
+.reperes{flex-wrap:wrap}.reperes strong{order:3;flex:1 1 100%}.plage-large{display:none}.plage-etroite{display:block;text-align:center;font-size:12px;color:#D0D0D0}}
+.gobar{flex-wrap:wrap}#erreurs{flex:1 1 100%;max-height:40vh;overflow:auto}#erreurs:empty{display:none}
+.erreur{border:1px solid var(--danger);border-radius:8px;padding:8px 14px;margin-bottom:6px}.erreur strong{color:var(--danger);margin-right:6px}
+.erreur summary{min-height:24px;font-size:12px;color:var(--muted)}.erreur code{font-size:12px;word-break:break-word;color:var(--muted)}
+.status:empty{visibility:hidden}
 @media(max-width:600px){
 body{padding:calc(12px + env(safe-area-inset-top)) 12px 0}
 input,select,textarea,#clientId,#geminiKey{font-size:16px!important}
@@ -95,12 +104,11 @@ button{min-height:44px}.brand h1{font-size:26px}.brand svg{width:48px;height:48p
 .promptbar textarea{min-width:100%}.promptbar .dropzone,.promptbar button{flex:1}
 .under input,.under input[type=password]{width:100%}.cols{gap:12px}.cols>.ai-justifications,.refine{flex:1 1 100%}
 .src{grid-template-columns:1fr auto}.src label{grid-column:1/-1}.src .res{grid-column:1/-1}
-#depthBox>div{width:100%!important;flex:1 1 100%}.depth{gap:8px}.depth ol{font-size:13px}.depth>div{padding-left:4px;min-width:0}
 #step-3 th:nth-child(4),#step-3 td:nth-child(4){display:none}.why{font-size:11px}
 #step-3 td{padding:4px}#step-3 td button.danger{min-height:36px}
 .wizard-nav .row{margin-left:auto}
-.gobar{flex-direction:column;align-items:stretch;gap:6px;padding:8px 0 calc(8px + env(safe-area-inset-bottom))}
-.gobar .status{font-size:12px;padding:6px 10px;max-height:56px;overflow:auto}#goBtn{min-height:48px}
+.gobar{flex-direction:column;flex-wrap:nowrap;align-items:stretch;gap:6px;padding:8px 0 calc(8px + env(safe-area-inset-bottom))}
+#erreurs{flex:none;max-height:32vh;font-size:13px}.gobar .status:empty{display:none}.gobar .status{font-size:12px;padding:6px 10px;max-height:56px;overflow:auto}#goBtn{min-height:48px}
 footer input[type=text],footer input[type=password]{width:100%}footer input,footer button{min-height:40px}
 footer{padding-bottom:12px}
 }
@@ -253,10 +261,18 @@ body.depot::after{content:"";position:fixed;inset:8px;border:3px dashed var(--mi
       <h2>Aperçu (<span id="trackCount" class="mono-num">0</span> titres) &amp; publication</h2>
       <p class="section-lead">Vérifie la sélection, retire les titres indésirables, puis crée ou mets à jour ta playlist via <code>/items</code>.</p>
 
-      <div class="box row" id="depthBox">
-        <div style="width:230px"><label for="targetCount" style="margin-top:0">Taille de la playlist (nombre de titres)</label>
-          <div class="curseur"><input type="range" id="targetCount" min="10" max="200" step="10" value="100" oninput="updateSummaryStrip()"><output id="targetVal">100</output></div></div>
-        <div class="col"><label for="depth" style="margin-top:0">Profondeur de recherche</label><div class="depth"><input type="range" id="depth" min="1" max="5" value="3" oninput="majProfondeur()"><ol><li>Surface</li><li>Snorkeling</li><li>Plongée</li><li>Grand bleu</li><li>Abysses</li></ol><div aria-live="polite"><strong id="depthTag"></strong><div class="hint" id="depthRange"></div></div></div></div>
+      <div class="duo">
+        <section class="carte" id="sizeCard">
+          <div class="tete"><label for="targetCount">Taille</label><span class="val"><output id="targetVal">100</output> <span>titres</span></span></div>
+          <input type="range" id="targetCount" min="10" max="200" step="10" value="100" oninput="updateSummaryStrip()">
+          <div class="reperes"><span>10</span><span>200</span></div>
+        </section>
+        <section class="carte" id="depthCard">
+          <div class="tete"><label for="depth">Profondeur</label><span class="val" aria-live="polite"><strong id="depthName"></strong> <span class="plage-large" id="depthRange"></span></span></div>
+          <input type="range" id="depth" min="1" max="5" value="3" oninput="majProfondeur()">
+          <div class="reperes"><span>Surface</span><strong id="depthTag"></strong><span>Abysses</span></div>
+          <div class="plage-etroite" id="depthRangeEtroit"></div>
+        </section>
       </div>
 
       <div class="box">
@@ -270,7 +286,7 @@ body.depot::after{content:"";position:fixed;inset:8px;border:3px dashed var(--mi
           </div>
           <div class="col" id="createNameBox">
             <label style="margin-top:0">Nom de la nouvelle playlist</label>
-            <input type="text" id="playlistName" value="Ma Playlist Sur-Mesure">
+            <input type="text" id="playlistName" value="Ma Playlist Sur-Mesure" oninput="nomAuto = false">
           </div>
           <div class="col" id="updateSelectBox" style="display:none">
             <label style="margin-top:0">Playlist existante</label>
@@ -287,7 +303,7 @@ body.depot::after{content:"";position:fixed;inset:8px;border:3px dashed var(--mi
       </div>
 
       <div class="row">
-        <button onclick="publierPlaylist()">Publier / Mettre à jour Spotify</button>
+        <button id="publierBtn" onclick="publierPlaylist()">Publier / Mettre à jour Spotify</button>
         <button class="secondary" onclick="melangerApercu()">Mélanger</button>
         <button class="secondary" onclick="exporterCSV()">Exporter CSV</button>
       </div>
@@ -334,7 +350,7 @@ body.depot::after{content:"";position:fixed;inset:8px;border:3px dashed var(--mi
         <button id="nextBtn" onclick="goStep(currentStep + 1)">Suivant →</button>
       </div>
     </div>
-    <div class="gobar"><div class="status" id="statusMsg" role="status">Prêt.</div><button id="goBtn" onclick="lancerGeneration()">Générer la playlist</button></div>
+    <div class="gobar"><div id="erreurs" role="alert"></div><div class="status" id="statusMsg" role="status">Prêt.</div><button id="goBtn" onclick="lancerGeneration()">Générer la playlist</button></div>
   </main>
   </div>
 </div>
@@ -361,6 +377,10 @@ body.depot::after{content:"";position:fixed;inset:8px;border:3px dashed var(--mi
   const GEMINI_MODELS = ["gemini-3.5-flash-lite", "gemini-flash-latest"];
 
   let currentStep = 0;
+  // Nom par défaut : suit la langue tant que ni l'utilisateur ni l'analyse ne l'ont remplacé
+  const NOM_DEFAUT = "Ma Playlist Sur-Mesure";
+  let nomAuto = true;
+  function majNomDefaut() { if (nomAuto) document.getElementById("playlistName").value = traduire(NOM_DEFAUT); }
   let selectedStyles = new Set();
   let customStyles = new Set();
   let includedArtists = [];
@@ -389,42 +409,64 @@ body.depot::after{content:"";position:fixed;inset:8px;border:3px dashed var(--mi
   async function lancerGeneration() {
     if (enCours) { stopDemande = true; return; }
     if (quotaActif()) return majBoutonQuota();
+    annulerAnalyse();
+    effacerErreur("s");
     const b = document.getElementById("goBtn");
     enCours = true; stopDemande = false; b.textContent = "Arrêter";
     try { await genererEtAllerApercu(); }
-    catch (e) { setStatus(`Erreur : ${e.message}`); }
+    catch (e) {
+      if (e.code) { signalerErreur(e); setStatus(""); } else setStatus(`Erreur : ${e.message}`);
+    }
     finally { enCours = false; majBoutonQuota(); }
   }
   async function chercherSource(type) {
     const q = document.getElementById("q_" + type).value.trim();
     if (!q) return;
     if (!accessToken) return setStatus("Connecte Spotify pour rechercher.");
+    effacerErreur("s");
     try {
       const data = await spotifyFetch(`https://api.spotify.com/v1/search?type=${type}&limit=6&q=${encodeURIComponent(q)}`);
       trouves = (data[type + "s"]?.items || []).filter(Boolean).map(x => ({ type, data: x, label: x.name + (x.artists ? " – " + x.artists[0].name : "") }));
       document.getElementById("r_" + type).innerHTML = trouves.map((r, i) => `<button class="secondary" onclick="ajouterSource(${i})">+ ${escapeHtml(r.label)}</button>`).join("") || "Aucun résultat.";
-    } catch (e) { setStatus(`Recherche impossible : ${e.message}`); }
+    } catch (e) { signalerErreur(e); setStatus(""); }
   }
   function ajouterSource(i) {
     const r = trouves[i];
-    if (r.type === "artist") { if (!includedArtists.includes(r.data.name)) includedArtists.push(r.data.name); renderChips(); }
-    else if (!picks.some(p => p.data.id === r.data.id)) picks.push(r);
+    if (r.type === "artist") {
+      if (!includedArtists.includes(r.data.name)) {
+        includedArtists.push(r.data.name);
+        if (estBanni(r.data.name) && !accepterConflit(r.data.name)) includedArtists.pop();
+      }
+      renderChips();
+    } else if (!picks.some(p => p.data.id === r.data.id)) {
+      picks.push(r);
+      // Un titre choisi un par un est retenu malgré le bannissement : pas d'alerte
+      const banni = r.type === "album" && (r.data.artists || []).find(a => estBanni(a.name));
+      if (banni && !accepterConflit(banni.name, r.data.name)) picks.pop();
+    }
     document.getElementById("r_" + r.type).innerHTML = "";
     document.getElementById("q_" + r.type).value = "";
     renderPicks();
   }
   function retirerSource(i) { picks.splice(i, 1); renderPicks(); }
+  function texteConflit(artiste, album) {
+    return album ? `L'album « ${album} » est d'un artiste banni (${artiste}) : il sera exclu de la playlist.`
+      : `« ${artiste} » figure à la fois dans Must have et dans No way! : ses titres seront exclus de la playlist.`;
+  }
+  const accepterConflit = (artiste, album) => confirm(`${traduire(texteConflit(artiste, album))}\n\n${traduire("OK pour accepter, Annuler pour retirer ce dernier ajout.")}`);
   // Remet à zéro les sélections d'une seule étape
   function viderEtape(n) {
     if (enCours) return setStatus("Génération en cours : arrête-la avant d'effacer.");
     const el = id => document.getElementById(id);
     const vider = (...ids) => ids.forEach(id => el(id).value = "");
+    if (n === 0 || n === 1) annulerAnalyse();
     if (n === 0) {
       vider("aiPrompt", "customStyleInput");
       clearAiImage();
       selectedStyles.clear(); customStyles.clear();
       renderJustifications("", {});
       lastAiContext = { promptText: "", hasImage: false };
+      effacerErreur("g");
       el("localFallbackBtn").style.display = "none";
       el("aiResultHint").textContent = "Sans clé Gemini : analyse locale.";
     } else if (n === 1) {
@@ -439,8 +481,9 @@ body.depot::after{content:"";position:fixed;inset:8px;border:3px dashed var(--mi
       for (const id of ["excludeExplicit", "excludeExisting", "excludeAiHeuristic", "uniqueArtist", "uniqueAlbum"]) el(id).checked = false;
     } else {
       if (currentTracks.length && !confirm(traduire("Effacer la liste de titres générée ?"))) return;
+      annulerAnalyse();
       currentTracks = []; renderTracks();
-      el("playlistName").value = "Ma Playlist Sur-Mesure";
+      nomAuto = true; majNomDefaut();
       el("targetCount").value = 100; el("depth").value = 3; majProfondeur();
       el("publishMode").value = "create"; el("existingPlaylistSelect").value = "";
       el("playlistPublic").checked = false; el("replaceExistingItems").checked = false;
@@ -459,7 +502,8 @@ body.depot::after{content:"";position:fixed;inset:8px;border:3px dashed var(--mi
   // Chaque analyse remplace le thème, les titres et les artistes de la précédente
   function appliquerTheme(termes, titres, artistes) {
     includedArtists = includedArtists.filter(a => !artistesIA.includes(a));
-    artistesIA = artistes.filter(a => !includedArtists.includes(a));
+    // Un artiste banni proposé par l'IA n'est pas ajouté ; il est signalé
+    artistesIA = artistes.filter(a => !includedArtists.includes(a) && !estBanni(a));
     includedArtists.push(...artistesIA);
     document.getElementById("themeInput").value = termes.join(", ");
     suggestions = titres;
@@ -467,6 +511,8 @@ body.depot::after{content:"";position:fixed;inset:8px;border:3px dashed var(--mi
     renderSuggestions();
   }
   const sansAccents = x => x.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  // Mot ou expression entière : « udio » ne correspond pas à « Studio »
+  const contient = (texte, m) => new RegExp(`(^|[^\\p{L}\\p{N}])${sansAccents(m).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}($|[^\\p{L}\\p{N}])`, "u").test(sansAccents(texte));
   function renderPicks() {
     for (const type of ["album", "track"]) document.getElementById(type + "Tags").innerHTML = picks.map((p, i) => p.type === type ? `<button class="chip" onclick="retirerSource(${i})">${escapeHtml(p.label)} ✕</button>` : "").join("");
   }
@@ -493,7 +539,7 @@ body.depot::after{content:"";position:fixed;inset:8px;border:3px dashed var(--mi
     document.querySelectorAll(".step-panel").forEach((p, i) => p.classList.toggle("active", i === currentStep));
         document.getElementById("prevBtn").disabled = currentStep === 0;
     document.getElementById("nextBtn").style.display = currentStep === 3 ? "none" : "inline-block";
-    if (currentStep === 3 && accessToken && !userPlaylists.length) chargerListePlaylists(true).catch(() => {});
+    if (currentStep === 3 && accessToken && !userPlaylists.length) chargerListePlaylists(true);
   }
 
   function togglePlaylistSelect() {
@@ -501,7 +547,7 @@ body.depot::after{content:"";position:fixed;inset:8px;border:3px dashed var(--mi
     document.getElementById("createNameBox").style.display = isUpdate ? "none" : "block";
     document.getElementById("updateSelectBox").style.display = isUpdate ? "block" : "none";
     document.getElementById("replaceBox").style.display = isUpdate ? "inline-flex" : "none";
-    if (isUpdate && accessToken && !userPlaylists.length) chargerListePlaylists(true).catch(() => {});
+    if (isUpdate && accessToken && !userPlaylists.length) chargerListePlaylists(true);
   }
 
   const avecFichiers = e => [...(e.dataTransfer?.types || [])].includes("Files");
@@ -605,12 +651,15 @@ body.depot::after{content:"";position:fixed;inset:8px;border:3px dashed var(--mi
       try {
         const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`,
           { method: "POST", headers: { "Content-Type": "application/json" }, signal: controller.signal, body: JSON.stringify({ contents: [{ parts }], generationConfig: { responseMimeType: "application/json" } }) });
-        const json = await res.json();
-        if (res.ok) return { model, json };
-        erreur = new Error(`${model} -> HTTP ${res.status} après ${duree()} s : ${json.error?.message || "erreur"}`);
+        const json = await res.json().catch(() => null);
+        if (res.ok && json) return { model, json };
+        const message = json?.error?.message || "réponse illisible";
+        const code = res.ok ? "g.illisible" : res.status === 401 || res.status === 403 || /api.?key/i.test(message) ? "g.cle"
+          : res.status === 429 ? "g.quota" : res.status >= 500 ? "g.surcharge" : res.status === 404 ? "g.modele" : "g.requete";
+        erreur = new ErreurApp(code, `${model} -> HTTP ${res.status} après ${duree()} s : ${message}`);
         if (res.status !== 404) break;
       } catch (e) {
-        erreur = new Error(`${model} -> ${e.name === "AbortError" ? "timeout" : e.message} après ${duree()} s`);
+        erreur = new ErreurApp(e.name === "AbortError" ? "g.delai" : "g.reseau", `${model} -> ${e.name === "AbortError" ? "timeout" : e.message} après ${duree()} s`);
         break;
       } finally { clearTimeout(timer); }
     }
@@ -661,7 +710,7 @@ body.depot::after{content:"";position:fixed;inset:8px;border:3px dashed var(--mi
     if (!matched.size) ["indie rock", "trip-hop", "chill", "synthwave"].forEach(v => { matched.add(v); reasons[v] = "Sélection par défaut"; });
     appliquerTheme([], [], []);
     selectedStyles = matched;
-    if (promptText) document.getElementById("playlistName").value = promptText.slice(0, 42);
+    if (promptText) { document.getElementById("playlistName").value = promptText.slice(0, 42); nomAuto = false; }
     renderChips();
     renderJustifications(`Analyse locale (${matched.size} mots-clés).`, reasons, false);
     document.getElementById("aiResultHint").textContent = `Mode local : ${matched.size} mots-clés justifiés.`;
@@ -669,9 +718,28 @@ body.depot::after{content:"";position:fixed;inset:8px;border:3px dashed var(--mi
   }
 
   async function appliquerRepliLocal() {
+    effacerErreur("g");
     document.getElementById("localFallbackBtn").style.display = "none";
     await executerAnalyseLocale(lastAiContext.promptText || document.getElementById("aiPrompt").value.trim());
   }
+
+  // Une borne absente prend la limite de la frise ; bornes inversées remises dans l'ordre
+  function periodeAnalyse(debut, fin) {
+    const an = v => Number.isFinite(parseInt(v, 10)) ? Math.max(1950, Math.min(anneeCourante, parseInt(v, 10))) : null;
+    const a = an(debut), b = an(fin);
+    if (a === null && b === null) return null;
+    return [a ?? 1950, b ?? anneeCourante].sort((x, y) => x - y);
+  }
+  // D'une analyse annulée, seule la réponse est conservée en cache
+  let jetonAnalyse = 0, analyseEnCours = false;
+  function annulerAnalyse() {
+    if (!analyseEnCours) return;
+    jetonAnalyse++; analyseEnCours = false;
+    document.getElementById("analyseBtn").disabled = false;
+    document.getElementById("aiResultHint").textContent = "Analyse Gemini annulée.";
+  }
+  const listeTextes = v => (Array.isArray(v) ? v : []).map(x => String(x).trim()).filter(Boolean);
+  const reponseUtile = r => Boolean(r) && (["styles", "themeTerms", "artists"].some(k => listeTextes(r[k]).length) || (Array.isArray(r.tracks) && r.tracks.some(t => t?.title && t?.artist)));
 
   async function lancerAssistantIA() {
     const promptText = document.getElementById("aiPrompt").value.trim();
@@ -681,10 +749,13 @@ body.depot::after{content:"";position:fixed;inset:8px;border:3px dashed var(--mi
     if (!promptText && !aiImageDataUrl) return setStatus("Ajoute une description ou une image.");
     lastAiContext = { promptText, hasImage: Boolean(aiImageDataUrl) };
     fallbackBtn.style.display = "none";
+    effacerErreur("g");
 
     if (apiKey) {
       const bouton = document.getElementById("analyseBtn");
       let chrono = null;
+      const jeton = ++jetonAnalyse;
+      analyseEnCours = true;
       bouton.disabled = true;
       try {
         const parts = [{
@@ -698,41 +769,48 @@ Description : ${promptText || "(image uniquement)"}`
         if (langue !== "fr") parts.push({ text: `Write playlistName, styleReasons, note and each track reason in ${NOMS_LANGUES[langue]}. Never translate styles, themeTerms, song titles or artist names: they are Spotify search terms.` });
         if (aiImageDataUrl) parts.push({ inline_data: { mime_type: aiImageMime || "image/jpeg", data: aiImageDataUrl.split(",")[1] } });
         const cle = base64encode(await sha256(JSON.stringify([GEMINI_MODELS, parts])));
-        const cache = lireCacheGemini().find(x => x.cle === cle);
+        const cache = lireCacheGemini().find(x => x.cle === cle && reponseUtile(x.parsed));
         let model, parsed;
         if (cache) ({ model, parsed } = cache);
         else {
           const debut = Date.now();
-          const tic = () => { hint.textContent = `Analyse Gemini en cours... ${Math.round((Date.now() - debut) / 1000)} s`; };
+          const tic = () => { if (jeton === jetonAnalyse) hint.textContent = `Analyse Gemini en cours... ${Math.round((Date.now() - debut) / 1000)} s`; };
           tic(); chrono = setInterval(tic, 1000);
           const rep = await appelerGemini(apiKey, parts);
           model = rep.model;
           parsed = JSON.parse((rep.json.candidates?.[0]?.content?.parts?.[0]?.text || "").replace(/```json|```/gi, "").trim());
-          ecrireCacheGemini(cle, model, parsed);
+          if (reponseUtile(parsed)) ecrireCacheGemini(cle, model, parsed);
           clearInterval(chrono);
         }
-        selectedStyles = new Set((parsed.styles || []).map(s => String(s).toLowerCase().trim()).filter(Boolean));
-        const textes = v => (Array.isArray(v) ? v : []).map(x => String(x).trim()).filter(Boolean);
+        if (jeton !== jetonAnalyse) return;
+        // Réponse vide : les sélections précédentes restent en place
+        if (!reponseUtile(parsed)) throw new ErreurApp("g.vide", `${model} -> réponse sans proposition`);
+        selectedStyles = new Set(listeTextes(parsed.styles).map(s => s.toLowerCase()));
+        const textes = listeTextes;
         const termes = textes(parsed.themeTerms).slice(0, 3);
         const titres = (Array.isArray(parsed.tracks) ? parsed.tracks : []).filter(x => x?.title && x?.artist).slice(0, +document.getElementById("nbTitres").value).map(x => ({ title: String(x.title), artist: String(x.artist), reason: String(x.reason || "") }));
         appliquerTheme(termes, titres, textes(parsed.artists).slice(0, +document.getElementById("nbArtistes").value));
-        if (parsed.yearMin || parsed.yearMax) document.getElementById("anyTime").checked = false;
-        else if (termes.length) document.getElementById("anyTime").checked = true;
-        if (parsed.yearMin) document.getElementById("yearMin").value = parsed.yearMin;
-        if (parsed.yearMax) document.getElementById("yearMax").value = parsed.yearMax;
-        if (parsed.playlistName) document.getElementById("playlistName").value = parsed.playlistName;
+        const periode = periodeAnalyse(parsed.yearMin, parsed.yearMax);
+        if (periode) {
+          document.getElementById("anyTime").checked = false;
+          [document.getElementById("yearMin").value, document.getElementById("yearMax").value] = periode;
+        } else if (termes.length) document.getElementById("anyTime").checked = true;
+        majPeriode();
+        if (parsed.playlistName) { document.getElementById("playlistName").value = parsed.playlistName; nomAuto = false; }
         renderChips();
         renderJustifications(parsed.note || `Propositions par ${model}.`, parsed.styleReasons || {}, false);
         hint.textContent = `Gemini (${model}) : ${selectedStyles.size} mots-clés justifiés.${cache ? " Réponse en cache." : ""}`;
-        setStatus(`IA appliquée : ${selectedStyles.size} mots-clés, ${titres.length} titres proposés.`);
+        const bannis = textes(parsed.artists).filter(estBanni);
+        setStatus(`IA appliquée : ${selectedStyles.size} mots-clés, ${titres.length} titres proposés.${bannis.length ? ` Artistes bannis non ajoutés : ${bannis.join(", ")}.` : ""}`);
         return;
       } catch (e) {
-        hint.textContent = `Échec Gemini (${e.message}).`;
-        renderJustifications(`${e.message}. Clique sur « Repli local immédiat » pour continuer.`, {}, true);
+        if (jeton !== jetonAnalyse) return;
+        hint.textContent = "";
+        signalerErreur(e, "g.illisible");
         fallbackBtn.style.display = "inline-block";
-        setStatus("Erreur Gemini : " + e.message);
+        setStatus("");
         return;
-      } finally { clearInterval(chrono); bouton.disabled = false; }
+      } finally { clearInterval(chrono); if (jeton === jetonAnalyse) { analyseEnCours = false; bouton.disabled = false; } }
     }
     await executerAnalyseLocale(promptText);
   }
@@ -772,29 +850,76 @@ Description : ${promptText || "(image uniquement)"}`
     const params = new URLSearchParams(window.location.search);
     const code = params.get("code");
     const err = params.get("error");
-    if (err) return setStatus("Spotify error: " + err);
+    if (err) return signalerErreur(new ErreurApp("s.connexion", err));
     if (!code) return;
     const clientId = (document.getElementById("clientId").value || localStorage.getItem("sp_client_id") || "").trim();
     const verifier = localStorage.getItem("sp_code_verifier");
-    const res = await fetch("https://accounts.spotify.com/api/token", {
-      method: "POST",
-      headers: { "Content-Type": "application/x-www-form-urlencoded" },
-      body: new URLSearchParams({ client_id: clientId, grant_type: "authorization_code", code, redirect_uri: REDIRECT_URI, code_verifier: verifier }),
-    });
-    const data = await res.json();
-    if (!res.ok || !data.access_token) return setStatus("Échec token: " + JSON.stringify(data));
+    let res, data;
+    try {
+      res = await fetch("https://accounts.spotify.com/api/token", {
+        method: "POST",
+        headers: { "Content-Type": "application/x-www-form-urlencoded" },
+        body: new URLSearchParams({ client_id: clientId, grant_type: "authorization_code", code, redirect_uri: REDIRECT_URI, code_verifier: verifier }),
+      });
+      data = await res.json();
+    } catch (e) { return signalerErreur(new ErreurApp("s.connexion", e.message)); }
+    if (!res.ok || !data.access_token) return signalerErreur(new ErreurApp("s.connexion", JSON.stringify(data)));
+    effacerErreur("s");
     accessToken = data.access_token;
     sessionStorage.setItem("sp_access_token", accessToken);
     sessionStorage.setItem("sp_scopes", data.scope || "");
     history.replaceState({}, document.title, location.pathname);
     majBadgeAuth();
     setStatus("Connecté ✓");
-    chargerListePlaylists(true).catch(() => {});
+    chargerListePlaylists(true);
   }
 
   function majBadgeAuth() {
     document.getElementById("authBtn").textContent = accessToken ? "Déconnecter Spotify" : "Connexion Spotify";
     document.getElementById("authBtn").className = accessToken ? "secondary" : "";
+  }
+
+  // Une erreur par source, affichée à un seul endroit : description, action, détail à la demande
+  const ERREURS = {
+    "s.session": ["Session Spotify expirée.", "Reconnecte-toi avec le bouton « Connexion Spotify »."],
+    "s.connexion": ["La connexion à Spotify a échoué.", "Vérifie le Client ID et l'adresse de redirection, puis reconnecte-toi."],
+    "s.quota": ["Quota Spotify dépassé.", "Attends, puis relance."],
+    "s.debit": ["Spotify reçoit trop de requêtes.", "Attends une minute, puis relance."],
+    "s.interdit": ["Spotify refuse cette action.", "Vérifie que ton compte est autorisé et que la playlist t'appartient."],
+    "s.introuvable": ["Élément introuvable sur Spotify.", "Recharge la liste ou choisis un autre élément."],
+    "s.requete": ["Spotify n'a pas accepté la demande.", "Change la saisie ou un paramètre, puis relance."],
+    "s.serveur": ["Spotify est momentanément indisponible.", "Relance dans quelques minutes."],
+    "s.reseau": ["Impossible de joindre Spotify.", "Vérifie ta connexion Internet, puis relance."],
+    "g.cle": ["La clé Gemini est refusée.", "Vérifie la clé dans Settings."],
+    "g.quota": ["Quota Gemini atteint.", "Attends avant de relancer, ou utilise « Repli local immédiat »."],
+    "g.surcharge": ["Gemini est surchargé.", "Relance plus tard, ou utilise « Repli local immédiat »."],
+    "g.delai": ["Gemini n'a pas répondu à temps.", "Relance, retire l'image ou réduis le nombre de titres dans Settings."],
+    "g.modele": ["Modèle Gemini introuvable.", "Utilise « Repli local immédiat »."],
+    "g.reseau": ["Impossible de joindre Gemini.", "Vérifie ta connexion Internet, puis relance."],
+    "g.requete": ["Gemini a refusé la demande.", "Change la description ou l'image, puis relance."],
+    "g.vide": ["Gemini n'a rien proposé.", "Précise la description, ou utilise « Repli local immédiat »."],
+    "g.illisible": ["La réponse de Gemini est illisible.", "Relance, ou utilise « Repli local immédiat »."]
+  };
+  class ErreurApp extends Error {
+    constructor(code, detail) { super(ERREURS[code][0]); this.code = code; this.detail = detail; }
+  }
+  const erreurs = {};
+  function renderErreurs() {
+    document.getElementById("erreurs").innerHTML = Object.values(erreurs).map(({ code, detail }) => {
+      const action = code === "s.quota" && quotaActif() ? `Attends jusqu'à ${heureReprise()}, puis relance.` : ERREURS[code][1];
+      return `<div class="erreur"><strong>${escapeHtml(ERREURS[code][0])}</strong><span>${escapeHtml(action)}</span>${detail ? `<details><summary>Détail technique</summary><code>${escapeHtml(detail)}</code></details>` : ""}</div>`;
+    }).join("");
+  }
+  function signalerErreur(e, secours = "s.requete") {
+    const code = e.code && ERREURS[e.code] ? e.code : secours;
+    erreurs[code[0]] = { code, detail: e.detail ?? e.message };
+    renderErreurs();
+  }
+  // L'erreur de quota reste affichée tant que le blocage dure
+  function effacerErreur(source) {
+    if (source === "s" && quotaActif()) return;
+    delete erreurs[source];
+    renderErreurs();
   }
 
   const quotaJusqua = () => +localStorage.getItem("ul_quota_until") || 0;
@@ -806,12 +931,17 @@ Description : ${promptText || "(image uniquement)"}`
     clearTimeout(minuterieQuota);
     if (enCours) return;
     b.disabled = quotaActif();
-    b.textContent = quotaActif() ? `Quota Spotify : réessaie après ${heureReprise()}` : "Générer la playlist";
+    b.textContent = "Générer la playlist";
+    if (quotaActif()) { if (erreurs.s?.code !== "s.quota") signalerErreur(new ErreurApp("s.quota", "")); else renderErreurs(); }
+    else if (erreurs.s?.code === "s.quota") effacerErreur("s");
     if (quotaActif()) minuterieQuota = setTimeout(majBoutonQuota, Math.min(quotaJusqua() - Date.now() + 500, 60000));
   }
   function leverBlocage() { localStorage.removeItem("ul_quota_until"); majBoutonQuota(); }
   async function spotifyFetch(url, options = {}, retry = 0) {
-    const res = await fetch(url, { ...options, headers: { Authorization: `Bearer ${accessToken}`, "Content-Type": "application/json", ...(options.headers || {}) } });
+    let res;
+    try { res = await fetch(url, { ...options, headers: { Authorization: `Bearer ${accessToken}`, "Content-Type": "application/json", ...(options.headers || {}) } }); }
+    catch (e) { throw new ErreurApp("s.reseau", e.message); }
+    const trace = `${options.method || "GET"} ${url.replace("https://api.spotify.com", "").split("?")[0]} -> HTTP ${res.status}`;
     if (res.status === 429) {
       const corps = await res.text().catch(() => "");
       const attente = parseInt(res.headers.get("Retry-After") || "", 10);
@@ -819,22 +949,27 @@ Description : ${promptText || "(image uniquement)"}`
         // Sans délai communiqué par Spotify, blocage d'une heure
         localStorage.setItem("ul_quota_until", String(Date.now() + (attente > 0 ? attente : 3600) * 1000));
         majBoutonQuota();
-        throw new Error(`Quota Spotify dépassé. Réessaie après ${heureReprise()}.`);
+        throw new ErreurApp("s.quota", `${trace} QUOTA_EXCEEDED`);
       }
       if (retry < 2) {
         await new Promise(r => setTimeout(r, Math.min(attente || 2, 10) * 1000));
         return spotifyFetch(url, options, retry + 1);
       }
-      throw new Error("Spotify 429 (trop de requêtes)");
+      throw new ErreurApp("s.debit", trace);
     }
-    if (res.status === 401) { sessionStorage.removeItem("sp_access_token"); accessToken = null; majBadgeAuth(); throw new Error("Token expiré."); }
-    if (!res.ok) throw new Error(`Spotify ${res.status} (${(await res.text().catch(() => "")).slice(0, 160)})`);
-    return res.json();
+    if (res.status === 401) { sessionStorage.removeItem("sp_access_token"); accessToken = null; majBadgeAuth(); throw new ErreurApp("s.session", trace); }
+    if (!res.ok) {
+      const code = res.status === 403 ? "s.interdit" : res.status === 404 ? "s.introuvable" : res.status >= 500 ? "s.serveur" : "s.requete";
+      throw new ErreurApp(code, `${trace} ${(await res.text().catch(() => "")).slice(0, 160)}`);
+    }
+    try { return await res.json(); }
+    catch (e) { throw new ErreurApp("s.serveur", `${trace} réponse illisible`); }
   }
 
   async function diagSpotify() {
     leverBlocage();
     if (!accessToken) return setStatus("Connecte-toi d'abord.");
+    effacerErreur("s");
     const checks = [["me", "https://api.spotify.com/v1/me"], ["playlists", "https://api.spotify.com/v1/me/playlists?limit=5"], ["search", "https://api.spotify.com/v1/search?q=rock&type=track&limit=5"], ["saved", "https://api.spotify.com/v1/me/tracks?limit=5"]];
     const out = [];
     for (const [k, u] of checks) { try { const d = await spotifyFetch(u); out.push(`${k}:200(${d.total ?? d.tracks?.items?.length ?? "ok"})`); } catch (e) { out.push(`${k}:${e.message.slice(0, 60)}`); } }
@@ -843,7 +978,9 @@ Description : ${promptText || "(image uniquement)"}`
 
   async function chargerListePlaylists(silencieux) {
     if (!accessToken) return;
-    const data = await spotifyFetch("https://api.spotify.com/v1/me/playlists?limit=50");
+    let data;
+    try { data = await spotifyFetch("https://api.spotify.com/v1/me/playlists?limit=50"); }
+    catch (e) { return signalerErreur(e); }
     userPlaylists = data.items || [];
     const sel = document.getElementById("existingPlaylistSelect");
     sel.innerHTML = `<option value="">-- Choisir une playlist (${userPlaylists.length}) --</option>` +
@@ -856,10 +993,13 @@ Description : ${promptText || "(image uniquement)"}`
   }
   async function actualiserLikes() {
     if (enCours) return;
+    effacerErreur("s");
     setStatus("Indexation de tes titres likés...");
-    try { await chargerLikes(); } catch (e) { setStatus(`Erreur : ${e.message}`); majEtatLikes(); }
+    try { await chargerLikes(); } catch (e) { signalerErreur(e); setStatus(""); majEtatLikes(); }
   }
-  async function chargerLikes() {
+  let indexation = null;
+  function chargerLikes() { return indexation ??= indexerLikes().finally(() => { indexation = null; }); }
+  async function indexerLikes() {
     if (!accessToken) return setStatus("Connecte-toi d'abord.");
     existingTrackKeys.clear();
     likesIndexes = false;
@@ -875,9 +1015,15 @@ Description : ${promptText || "(image uniquement)"}`
     setStatus(`${existingTrackKeys.size} titres likés indexés.`);
   }
 
-  function normKey(title, artist) { return `${title.toLowerCase().replace(/\(.*?\)|\[.*?\]|- remaster.*/gi, "").trim()}::${artist.toLowerCase().trim()}`; }
-  function estBanni(artistName) { const n = artistName.trim().toLowerCase(); return bannedArtists.some(b => n === b.trim().toLowerCase()); }
-  function estSuspectIA(track) { const hay = `${track.title} ${track.artist} ${track.album || ""}`.toLowerCase(); return [...activeAiPatterns].some(p => hay.includes(p.toLowerCase())); }
+  function normKey(title, artist) {
+    const t = title.toLowerCase().replace(/\s[-–]\s[^-–]*remaster.*$/, "");
+    const court = t.replace(/\(.*?\)|\[.*?\]/g, "").trim() || t.replace(/[()\[\]]/g, "").trim();
+    return `${court}::${artist.toLowerCase().trim()}`;
+  }
+  // Casse, accents, espaces et article « The » initial ne distinguent pas deux artistes
+  const cleArtiste = n => sansAccents(String(n)).trim().replace(/\s+/g, " ").replace(/^the (?=.)/, "");
+  function estBanni(artistName) { const n = cleArtiste(artistName); return bannedArtists.some(b => cleArtiste(b) === n); }
+  function estSuspectIA(track) { const hay = `${track.title} ${track.artist} ${track.album || ""}`.toLowerCase(); return [...activeAiPatterns].some(p => contient(hay, p)); }
   async function genererEtAllerApercu() { await genererCatalogueProfond(); goStep(3); }
 
   async function genererCatalogueProfond() {
@@ -899,7 +1045,7 @@ Description : ${promptText || "(image uniquement)"}`
     if (exExisting && !likesIndexes) {
       setStatus("Indexation de tes titres likés...");
       try { await chargerLikes(); }
-      catch (e) { return setStatus(`Génération annulée, likés non indexés : ${e.message}`); }
+      catch (e) { signalerErreur(e); return setStatus("Génération annulée : likés non indexés."); }
     }
     const termes = document.getElementById("themeInput").value.split(",").map(x => x.trim()).filter(Boolean);
     if (!selectedStyles.size && !includedArtists.length && !picks.length && !suggestions.length && !termes.length) { goStep(0); throw new Error("choisis au moins un style, un artiste, un album ou un titre."); }
@@ -952,11 +1098,10 @@ Description : ${promptText || "(image uniquement)"}`
         const items = (await spotifyFetch(`https://api.spotify.com/v1/albums/${p.data.id}/tracks?limit=50`)).items.map(t => ({ ...t, album: p.data }));
         if (uniqArtist || uniqAlbum) items.sort(() => Math.random() - 0.5);
         albums.push(items);
-      } catch (e) { return setStatus(`Album illisible (${p.label}) : ${e.message}`); }
+      } catch (e) { signalerErreur(e); return setStatus(`Génération annulée : album illisible (${p.label}).`); }
     }
 
     // Lien évident entre un titre et la demande : sans lui, le titre est écarté
-    const contient = (texte, m) => new RegExp(`(^|[^\\p{L}\\p{N}])${sansAccents(m).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}($|[^\\p{L}\\p{N}])`, "u").test(sansAccents(texte));
     const justifier = (t, o) => {
       const champs = [["le titre", t.name], ["l'album", t.album?.name || ""], ["le nom de l'artiste", t.artists.map(a => a.name).join(", ")]];
       const liens = [];
@@ -1010,27 +1155,38 @@ Description : ${promptText || "(image uniquement)"}`
         const d = await spotifyFetch(`https://api.spotify.com/v1/search?q=${encodeURIComponent(q)}&type=track&limit=10&offset=${offset}`);
         echecs = 0;
         return d.tracks?.items || [];
-      } catch (e) { echecs++; derniereErreur = e.message; return []; }
+      } catch (e) { echecs++; derniereErreur = e; return []; }
     };
-    let echecs = 0, derniereErreur = "", vides = 0;
+    let echecs = 0, derniereErreur = null, vides = 0;
     const continuer = () => !stopDemande && !quotaActif() && accessToken && echecs < 5 && reqCount < maxReq && collected.length < target;
 
     // D'abord les titres proposés par l'IA, vérifiés un à un dans le catalogue
     let introuvables = 0;
-    const reserveAlbums = albums.reduce((n, items) => n + (uniqArtist || uniqAlbum ? 1 : items.length), 0);
+    // Places restantes partagées : les albums en gardent au moins la moitié, plus si l'IA propose peu
+    const libres = Math.max(0, target - collected.length);
+    const tailleAlbums = albums.reduce((n, items) => n + (uniqArtist || uniqAlbum ? 1 : items.length), 0);
+    const reserveAlbums = Math.min(tailleAlbums, Math.max(libres - suggestions.length, Math.ceil(libres / 2)));
     const court = v => sansAccents(v.split(/ - | \(/)[0]).replace(/[^\p{L}\p{N}]/gu, "");
     const memeTitre = (a, b) => court(a) === court(b);
-    for (const x of suggestions) {
-      if (!continuer() || collected.length >= target - reserveAlbums) break;
+    let prochaine = 0;
+    const verifierPropositions = async limite => {
+     while (prochaine < suggestions.length && continuer() && collected.length < limite) {
+      const x = suggestions[prochaine++];
       const net = v => v.replace(/"/g, "");
       const attendu = sansAccents(x.artist.split(/,|&| feat/i)[0].trim());
       const trouve = (await chercher(`track:"${net(x.title)}" artist:"${net(x.artist)}"`, 0)).find(t => t.artists.some(a => sansAccents(a.name).includes(attendu)) && memeTitre(t.name, x.title));
       if (trouve) essayer(trouve, null, `IA : ${x.reason || "proposé pour la demande"}`, true); else introuvables++;
       setStatus(`Vérification des titres proposés : ${collected.length}/${target}...`);
-    }
+     }
+    };
+    await verifierPropositions(target - reserveAlbums);
     // Albums désignés : les limites par artiste et par album s'appliquent
-    for (const items of albums) {
-      for (const t of items) {
+    // Avec plusieurs albums, un titre de chacun à tour de rôle
+    const tours = Math.max(0, ...albums.map(items => items.length));
+    for (let rang = 0; rang < tours; rang++) {
+      for (const items of albums) {
+        const t = items[rang];
+        if (!t || collected.length >= target) continue;
         const artiste = t.artists[0].name.trim().toLowerCase();
         if (seenUri.has(t.uri) || seenKey.has(normKey(t.name, t.artists[0].name))) continue;
         if ((exExplicit && t.explicit) || t.artists.some(a => estBanni(a.name))) continue;
@@ -1039,6 +1195,8 @@ Description : ${promptText || "(image uniquement)"}`
         prendre(t, "Album choisi");
       }
     }
+    // Places laissées libres par les albums : elles reviennent aux titres proposés restants
+    await verifierPropositions(target);
 
     {
       // Un titre par tirage. Les résultats non retenus restent en réserve pour limiter les requêtes.
@@ -1068,13 +1226,20 @@ Description : ${promptText || "(image uniquement)"}`
       }
     }
 
-    currentTracks = collected;
-    renderTracks();
-    
-    const shortNote = currentTracks.length < target ? ` (cible non atteinte : ajoute des styles ou assouplis les filtres${Object.keys(motifs).length ? " ; écartés : " + Object.entries(motifs).map(([r, n]) => n + " " + r).join(", ") : ""})` : "";
-    if (quotaActif()) return setStatus(`Quota Spotify dépassé. ${currentTracks.length} titres conservés. Réessaie après ${heureReprise()}.`);
-    if (echecs >= 5) return setStatus(`${currentTracks.length} titres. Arrêt après 5 échecs de suite : ${derniereErreur}`);
-    setStatus(`${currentTracks.length} titres collectés (${reqCount} requêtes)${shortNote}.${introuvables ? ` Titres proposés introuvables : ${introuvables}.` : ""}${replis ? ` Recherches remontées en surface : ${replis}.` : ""}`);
+    const panne = !accessToken ? new ErreurApp("s.session", derniereErreur?.detail || "")
+      : quotaActif() ? new ErreurApp("s.quota", derniereErreur?.detail || "")
+      : echecs >= 5 ? derniereErreur : null;
+    if (panne) signalerErreur(panne);
+    const cause = panne ? "Génération interrompue." : stopDemande ? "Génération arrêtée." : "";
+    // Une liste existante n'est jamais perdue sans accord après une interruption ou un résultat vide
+    const remplacer = !currentTracks.length || (collected.length > 0 && (!cause ||
+      confirm(traduire(`Génération interrompue. Remplacer la liste précédente (${currentTracks.length} titres) par les ${collected.length} titres trouvés ?`))));
+    if (remplacer) { currentTracks = collected; renderTracks(); }
+    const gardee = remplacer ? "" : " Liste précédente conservée.";
+    if (cause) return setStatus(`${cause} ${remplacer ? `${collected.length} titres conservés.` : gardee.trim()}`);
+
+    const shortNote = collected.length < target ? ` (cible non atteinte : ajoute des styles ou assouplis les filtres${Object.keys(motifs).length ? " ; écartés : " + Object.entries(motifs).map(([r, n]) => n + " " + r).join(", ") : ""})` : "";
+    setStatus(`${collected.length} titres collectés (${reqCount} requêtes)${shortNote}.${introuvables ? ` Titres proposés introuvables : ${introuvables}.` : ""}${replis ? ` Recherches remontées en surface : ${replis}.` : ""}${gardee}`);
   }
 
   async function ajouterItems(playlistId, uris, suivi = () => {}) {
@@ -1099,7 +1264,15 @@ Description : ${promptText || "(image uniquement)"}`
     document.getElementById("confirmPub").showModal();
   }
 
+  let publicationEnCours = false;
   async function publierPlaylist() {
+    if (publicationEnCours) return;
+    const bouton = document.getElementById("publierBtn");
+    publicationEnCours = true; bouton.disabled = true;
+    try { await publier(); }
+    finally { publicationEnCours = false; bouton.disabled = false; }
+  }
+  async function publier() {
     if (!accessToken) return setStatus("Connecte-toi d'abord.");
     const uris = currentTracks.map(t => t.uri).filter(Boolean);
     if (!uris.length) return setStatus("Aucun titre à publier.");
@@ -1107,6 +1280,7 @@ Description : ${promptText || "(image uniquement)"}`
     const isPublic = document.getElementById("playlistPublic").checked;
     let playlistId, url, label, ajoutes = 0;
     const suivi = n => { ajoutes += n; };
+    effacerErreur("s");
     try {
       if (mode === "update") {
         playlistId = document.getElementById("existingPlaylistSelect").value;
@@ -1116,7 +1290,7 @@ Description : ${promptText || "(image uniquement)"}`
         if (document.getElementById("replaceExistingItems").checked) await remplacerItems(playlistId, uris, suivi);
         else await ajouterItems(playlistId, uris, suivi);
       } else {
-        const name = document.getElementById("playlistName").value.trim() || "Ma Playlist Sur-Mesure";
+        const name = document.getElementById("playlistName").value.trim() || traduire(NOM_DEFAUT);
         const created = await spotifyFetch("https://api.spotify.com/v1/me/playlists", { method: "POST", body: JSON.stringify({ name, public: isPublic, description: "Générée par UnderTow" }) });
         playlistId = created.id; url = created.external_urls?.spotify; label = name;
         await ajouterItems(playlistId, uris, suivi);
@@ -1125,7 +1299,7 @@ Description : ${promptText || "(image uniquement)"}`
       document.getElementById("statusMsg").innerHTML = `OK : <strong>${escapeHtml(label)}</strong> (${uris.length} titres).${link}`;
       confirmerPublication("Playlist ajoutée à Spotify", label, `${ajoutes} titres ajoutés`, url);
     } catch (e) {
-      setStatus("Erreur publication : " + e.message);
+      signalerErreur(e); setStatus("");
       if (label && playlistId) confirmerPublication("Publication incomplète", label, `${ajoutes} titres ajoutés sur ${uris.length}`, url);
     }
   }
@@ -1168,7 +1342,15 @@ Description : ${promptText || "(image uniquement)"}`
 
   function toggleStyle(s) { if (selectedStyles.has(s)) selectedStyles.delete(s); else selectedStyles.add(s); renderChips(); }
   function ajouterStylePerso() { const el = document.getElementById("customStyleInput"); const v = el.value.trim().toLowerCase(); if (v) { selectedStyles.add(v); customStyles.add(v); renderChips(); } el.value = ""; }
-  function ajouterBanni() { const el = document.getElementById("bannedInput"); const v = el.value.trim(); if (v && !bannedArtists.includes(v)) { bannedArtists.push(v); renderChips(); } el.value = ""; }
+  function ajouterBanni() { const el = document.getElementById("bannedInput"); const v = el.value.trim(); if (v && !bannedArtists.some(b => cleArtiste(b) === cleArtiste(v))) {
+    bannedArtists.push(v);
+    const n = cleArtiste(v);
+    const artiste = includedArtists.find(a => cleArtiste(a) === n);
+    const albums = picks.filter(p => p.type === "album" && (p.data.artists || []).some(a => cleArtiste(a.name) === n));
+    const message = artiste ? texteConflit(artiste) : albums.length ? texteConflit(v, albums[0].data.name) : "";
+    if (message && !confirm(`${traduire(message)}\n\n${traduire("OK pour accepter, Annuler pour retirer ce dernier ajout.")}`)) bannedArtists.pop();
+    renderChips();
+  } el.value = ""; }
   function toggleAi(p) { if (activeAiPatterns.has(p)) activeAiPatterns.delete(p); else activeAiPatterns.add(p); renderChips(); }
   function ajouterAiPattern() { const el = document.getElementById("aiInput"); const v = el.value.trim().toLowerCase(); if (v) { activeAiPatterns.add(v); renderChips(); } el.value = ""; }
 
@@ -1202,13 +1384,28 @@ Description : ${promptText || "(image uniquement)"}`
     telecharger("regles_spotify_v4.json", JSON.stringify(data, null, 2), "application/json");
   }
 
+  function reglesValides(d) {
+    const objet = v => Boolean(v) && typeof v === "object" && !Array.isArray(v);
+    const liste = (v, test) => v === undefined || (Array.isArray(v) && v.every(test));
+    const connues = ["playlistName", "selectedStyles", "includedArtists", "bannedArtists", "picks", "suggestions", "targetCount", "depth", "yearMin", "theme", "clientId", "nbTitres", "activeAiPatterns"];
+    return objet(d) && connues.some(k => k in d)
+      && ["selectedStyles", "customStyles", "includedArtists", "bannedArtists", "activeAiPatterns"].every(k => liste(d[k], x => typeof x === "string"))
+      && liste(d.picks, p => objet(p) && ["album", "track"].includes(p.type) && typeof p.label === "string" && objet(p.data) && Boolean(p.data.id))
+      && liste(d.suggestions, x => objet(x) && typeof x.title === "string" && typeof x.artist === "string");
+  }
   function importerRegles(ev) {
     const f = ev.target.files[0]; if (!f) return;
     const r = new FileReader();
     r.onload = e => {
-      const d = JSON.parse(e.target.result);
+      // Le champ est vidé pour que le même fichier puisse être choisi à nouveau
+      ev.target.value = "";
+      let d = null;
+      try { d = JSON.parse(e.target.result); } catch {}
+      if (!reglesValides(d)) return setStatus("Fichier de règles invalide : rien n'a été modifié. Choisis un export JSON d'UnderTow.");
+      annulerAnalyse();
       if (d.clientId) { document.getElementById("clientId").value = d.clientId; localStorage.setItem("sp_client_id", d.clientId); }
-      document.getElementById("playlistName").value = d.playlistName || "Ma Playlist Sur-Mesure";
+      nomAuto = !d.playlistName || [NOM_DEFAUT, ...TEXTES[NOM_DEFAUT]].includes(d.playlistName);
+      if (nomAuto) majNomDefaut(); else document.getElementById("playlistName").value = d.playlistName;
       selectedStyles = new Set(Array.isArray(d.selectedStyles) ? d.selectedStyles : []);
       customStyles = new Set(Array.isArray(d.customStyles) ? d.customStyles : []);
       includedArtists = Array.isArray(d.includedArtists) ? d.includedArtists : [];
@@ -1229,6 +1426,9 @@ Description : ${promptText || "(image uniquement)"}`
       document.getElementById("depth").value = d.depth || 3; majProfondeur();
       document.getElementById("nbTitres").value = d.nbTitres ?? 30; document.getElementById("nbArtistes").value = d.nbArtistes ?? 5; majReglagesIA();
       renderChips(); setStatus("Règles importées.");
+      const messages = [...includedArtists.filter(estBanni).map(a => texteConflit(a)),
+        ...picks.filter(p => p.type === "album").flatMap(p => (p.data.artists || []).filter(a => estBanni(a.name)).map(a => texteConflit(a.name, p.data.name)))];
+      if (messages.length) alert(messages.map(traduire).join("\n\n"));
     };
     r.readAsText(f);
   }
@@ -1255,20 +1455,67 @@ Description : ${promptText || "(image uniquement)"}`
   for (const [id, cle] of [["nbTitres", "ul_nb_titres"], ["nbArtistes", "ul_nb_artistes"]]) document.getElementById(id).value = localStorage.getItem(cle) ?? document.getElementById(id).value;
   majReglagesIA();
   majBadgeAuth(); renderChips(); goStep(0); verifierCallbackOAuth();
-  if (accessToken) chargerListePlaylists(true).catch(() => {});
+  if (accessToken) chargerListePlaylists(true);
 
+  const NOMS_NIVEAUX = ["Surface", "Snorkeling", "Plongée", "Grand bleu", "Abysses"];
   const NIVEAUX = [{"tag": "Rien que du connu, ou presque.", "de": 0, "a": 10, "lettres": 0}, {"tag": "On quitte l'autoroute, on garde le GPS.", "de": 0, "a": 50, "lettres": 0}, {"tag": "On fouille les bacs, pas seulement la vitrine.", "de": 0, "a": 100, "lettres": 1}, {"tag": "Là où le courant t'emmène.", "de": 0, "a": 190, "lettres": 1}, {"tag": "Même l'artiste avait oublié ce titre.", "de": 100, "a": 490, "lettres": 2}];
   function majProfondeur() {
     const v = +document.getElementById("depth").value, n = NIVEAUX[v - 1];
     document.getElementById("depthTag").textContent = n.tag;
-    document.getElementById("depthRange").textContent = `Résultats ${n.de + 1} à ${n.a + 10}`;
-    document.getElementById("depthBox").style.background = ["#17562f", "#134526", "#0f351e", "#0c2617", "#09180f"][v - 1];
+    document.getElementById("depthName").textContent = NOMS_NIVEAUX[v - 1];
+    for (const id of ["depthRange", "depthRangeEtroit"]) document.getElementById(id).textContent = `Résultats ${n.de + 1} à ${n.a + 10}`;
+    document.getElementById("depthCard").style.background = ["#17562f", "#134526", "#0f351e", "#0c2617", "#09180f"][v - 1];
   }
   // Traductions : pour chaque texte français, [anglais, espagnol, allemand, italien]
   const NOMS_LANGUES = { fr: "French", en: "English", es: "Spanish", de: "German", it: "Italian" };
   const LOCALES = { fr: "fr-BE", en: "en-GB", es: "es-ES", de: "de-DE", it: "it-IT" };
   const ORDRE = ["en", "es", "de", "it"];
   const TEXTES = {
+    "Analyse Gemini annulée.": ["Gemini analysis cancelled.", "Análisis de Gemini cancelado.", "Gemini-Analyse abgebrochen.", "Analisi Gemini annullata."],
+    "Gemini n'a rien proposé.": ["Gemini suggested nothing.", "Gemini no ha propuesto nada.", "Gemini hat nichts vorgeschlagen.", "Gemini non ha proposto nulla."],
+    "Précise la description, ou utilise « Repli local immédiat ».": ["Make the description more specific, or use “Instant local fallback”.", "Precisa la descripción o usa el análisis local.", "Beschreibe genauer oder nutze die lokale Analyse.", "Precisa la descrizione, oppure usa l'analisi locale."],
+    "Fichier de règles invalide : rien n'a été modifié. Choisis un export JSON d'UnderTow.": ["Invalid rules file: nothing was changed. Choose an UnderTow JSON export.", "Archivo de reglas no válido: no se ha cambiado nada. Elige una exportación JSON de UnderTow.", "Ungültige Regeldatei: Es wurde nichts geändert. Wähle einen JSON-Export von UnderTow.", "File di regole non valido: nulla è stato modificato. Scegli un'esportazione JSON di UnderTow."],
+    "Ma Playlist Sur-Mesure": ["My Tailor-Made Playlist", "Mi Playlist a Medida", "Meine maßgeschneiderte Playlist", "La Mia Playlist su Misura"],
+    "Taille": ["Size", "Tamaño", "Größe", "Dimensione"],
+    "Profondeur": ["Depth", "Profundidad", "Tiefe", "Profondità"],
+    "titres": ["tracks", "canciones", "Titel", "brani"],
+    "OK pour accepter, Annuler pour retirer ce dernier ajout.": ["OK to accept, Cancel to remove this last addition.", "Aceptar para confirmar, Cancelar para quitar lo último añadido.", "OK zum Akzeptieren, Abbrechen, um diese letzte Ergänzung zu entfernen.", "OK per accettare, Annulla per rimuovere l'ultima aggiunta."],
+    "Détail technique": ["Technical details", "Detalle técnico", "Technische Details", "Dettagli tecnici"],
+    "Génération interrompue.": ["Generation interrupted.", "Generación interrumpida.", "Erstellung unterbrochen.", "Generazione interrotta."],
+    "Génération annulée : likés non indexés.": ["Generation cancelled: liked songs not indexed.", "Generación cancelada: canciones sin indexar.", "Erstellung abgebrochen: Lieblingssongs nicht indexiert.", "Generazione annullata: preferiti non indicizzati."],
+    "Session Spotify expirée.": ["Spotify session expired.", "Sesión de Spotify caducada.", "Spotify-Sitzung abgelaufen.", "Sessione Spotify scaduta."],
+    "Reconnecte-toi avec le bouton « Connexion Spotify ».": ["Reconnect with the “Connect Spotify” button.", "Vuelve a conectarte con el botón «Conectar Spotify».", "Verbinde dich erneut über „Mit Spotify verbinden“.", "Ricollegati con il pulsante «Collega Spotify»."],
+    "La connexion à Spotify a échoué.": ["Connecting to Spotify failed.", "Error al conectar con Spotify.", "Die Verbindung mit Spotify ist fehlgeschlagen.", "Collegamento a Spotify non riuscito."],
+    "Vérifie le Client ID et l'adresse de redirection, puis reconnecte-toi.": ["Check the Client ID and redirect address, then reconnect.", "Comprueba el Client ID y la dirección de redirección y vuelve a conectarte.", "Prüfe Client ID und Weiterleitungsadresse und verbinde dich erneut.", "Controlla il Client ID e l'indirizzo di reindirizzamento, poi ricollegati."],
+    "Quota Spotify dépassé.": ["Spotify quota exceeded.", "Cuota de Spotify superada.", "Spotify-Kontingent überschritten.", "Quota Spotify superata."],
+    "Attends, puis relance.": ["Wait, then try again.", "Espera y vuelve a intentarlo.", "Warte und versuche es erneut.", "Attendi, poi riprova."],
+    "Spotify reçoit trop de requêtes.": ["Spotify is receiving too many requests.", "Spotify recibe demasiadas peticiones.", "Spotify erhält zu viele Anfragen.", "Spotify riceve troppe richieste."],
+    "Attends une minute, puis relance.": ["Wait a minute, then try again.", "Espera un minuto y vuelve a intentarlo.", "Warte eine Minute und versuche es erneut.", "Attendi un minuto, poi riprova."],
+    "Spotify refuse cette action.": ["Spotify refuses this action.", "Spotify rechaza esta acción.", "Spotify lehnt diese Aktion ab.", "Spotify rifiuta questa azione."],
+    "Vérifie que ton compte est autorisé et que la playlist t'appartient.": ["Check that your account is allowed and that you own the playlist.", "Comprueba que tu cuenta está autorizada y que la playlist es tuya.", "Prüfe, ob dein Konto freigegeben ist und die Playlist dir gehört.", "Controlla che il tuo account sia autorizzato e che la playlist sia tua."],
+    "Élément introuvable sur Spotify.": ["Item not found on Spotify.", "Elemento no encontrado en Spotify.", "Element auf Spotify nicht gefunden.", "Elemento non trovato su Spotify."],
+    "Recharge la liste ou choisis un autre élément.": ["Reload the list or pick another item.", "Recarga la lista o elige otro elemento.", "Lade die Liste neu oder wähle ein anderes Element.", "Ricarica l'elenco o scegli un altro elemento."],
+    "Spotify n'a pas accepté la demande.": ["Spotify did not accept the request.", "Spotify no ha aceptado la petición.", "Spotify hat die Anfrage nicht akzeptiert.", "Spotify non ha accettato la richiesta."],
+    "Change la saisie ou un paramètre, puis relance.": ["Change your input or a setting, then try again.", "Cambia el texto o un ajuste y vuelve a intentarlo.", "Ändere die Eingabe oder eine Einstellung und versuche es erneut.", "Modifica il testo o un'impostazione, poi riprova."],
+    "Spotify est momentanément indisponible.": ["Spotify is temporarily unavailable.", "Spotify no está disponible por el momento.", "Spotify ist vorübergehend nicht verfügbar.", "Spotify non è momentaneamente disponibile."],
+    "Relance dans quelques minutes.": ["Try again in a few minutes.", "Vuelve a intentarlo en unos minutos.", "Versuche es in ein paar Minuten erneut.", "Riprova tra qualche minuto."],
+    "Impossible de joindre Spotify.": ["Cannot reach Spotify.", "No se puede contactar con Spotify.", "Spotify ist nicht erreichbar.", "Impossibile contattare Spotify."],
+    "Vérifie ta connexion Internet, puis relance.": ["Check your internet connection, then try again.", "Comprueba tu conexión a Internet y vuelve a intentarlo.", "Prüfe deine Internetverbindung und versuche es erneut.", "Controlla la connessione Internet, poi riprova."],
+    "La clé Gemini est refusée.": ["The Gemini key was rejected.", "La clave de Gemini ha sido rechazada.", "Der Gemini-Schlüssel wurde abgelehnt.", "La chiave Gemini è stata rifiutata."],
+    "Vérifie la clé dans Settings.": ["Check the key in Settings.", "Comprueba la clave en Settings.", "Prüfe den Schlüssel in Settings.", "Controlla la chiave in Settings."],
+    "Quota Gemini atteint.": ["Gemini quota reached.", "Cuota de Gemini alcanzada.", "Gemini-Kontingent erreicht.", "Quota Gemini raggiunta."],
+    "Attends avant de relancer, ou utilise « Repli local immédiat ».": ["Wait before retrying, or use “Instant local fallback”.", "Espera antes de reintentar o usa el análisis local.", "Warte vor dem nächsten Versuch oder nutze die lokale Analyse.", "Attendi prima di riprovare, oppure usa l'analisi locale."],
+    "Gemini est surchargé.": ["Gemini is overloaded.", "Gemini está saturado.", "Gemini ist überlastet.", "Gemini è sovraccarico."],
+    "Relance plus tard, ou utilise « Repli local immédiat ».": ["Try again later, or use “Instant local fallback”.", "Vuelve a intentarlo más tarde o usa el análisis local.", "Versuche es später erneut oder nutze die lokale Analyse.", "Riprova più tardi, oppure usa l'analisi locale."],
+    "Gemini n'a pas répondu à temps.": ["Gemini did not answer in time.", "Gemini no ha respondido a tiempo.", "Gemini hat nicht rechtzeitig geantwortet.", "Gemini non ha risposto in tempo."],
+    "Relance, retire l'image ou réduis le nombre de titres dans Settings.": ["Try again, remove the image or lower the number of tracks in Settings.", "Reinténtalo, quita la imagen o reduce el número de canciones en Settings.", "Versuche es erneut, entferne das Bild oder verringere die Titelanzahl in Settings.", "Riprova, rimuovi l'immagine o riduci il numero di brani in Settings."],
+    "Modèle Gemini introuvable.": ["Gemini model not found.", "Modelo de Gemini no encontrado.", "Gemini-Modell nicht gefunden.", "Modello Gemini non trovato."],
+    "Utilise « Repli local immédiat ».": ["Use “Instant local fallback”.", "Usa el análisis local.", "Nutze die lokale Analyse.", "Usa l'analisi locale."],
+    "Impossible de joindre Gemini.": ["Cannot reach Gemini.", "No se puede contactar con Gemini.", "Gemini ist nicht erreichbar.", "Impossibile contattare Gemini."],
+    "Gemini a refusé la demande.": ["Gemini rejected the request.", "Gemini ha rechazado la petición.", "Gemini hat die Anfrage abgelehnt.", "Gemini ha rifiutato la richiesta."],
+    "Change la description ou l'image, puis relance.": ["Change the description or image, then try again.", "Cambia la descripción o la imagen y vuelve a intentarlo.", "Ändere die Beschreibung oder das Bild und versuche es erneut.", "Modifica la descrizione o l'immagine, poi riprova."],
+    "La réponse de Gemini est illisible.": ["Gemini's answer is unreadable.", "La respuesta de Gemini es ilegible.", "Die Antwort von Gemini ist nicht lesbar.", "La risposta di Gemini è illeggibile."],
+    "Relance, ou utilise « Repli local immédiat ».": ["Try again, or use “Instant local fallback”.", "Reinténtalo o usa el análisis local.", "Versuche es erneut oder nutze die lokale Analyse.", "Riprova, oppure usa l'analisi locale."],
     "Justification": ["Why", "Motivo", "Begründung", "Motivo"],
     "Album choisi": ["Chosen album", "Álbum elegido", "Ausgewähltes Album", "Album scelto"],
     "Choisi par toi": ["Your pick", "Tu elección", "Deine Wahl", "Scelta tua"],
@@ -1400,6 +1647,11 @@ Description : ${promptText || "(image uniquement)"}`
     "Même l'artiste avait oublié ce titre.": ["Even the artist forgot this one.", "Hasta el artista había olvidado esta canción.", "Selbst der Künstler hatte diesen Titel vergessen.", "Anche l'artista aveva dimenticato questo brano."]
   };
   const REGLES = [
+    ["^« (.*) » figure à la fois dans Must have et dans No way! : ses titres seront exclus de la playlist\\.$", "“$1” is in both Must have and No way!: its tracks will be excluded from the playlist.", "«$1» está en Must have y en No way!: sus canciones se excluirán de la playlist.", "„$1“ steht sowohl in Must have als auch in No way!: Die Titel werden aus der Playlist ausgeschlossen.", "«$1» è sia in Must have sia in No way!: i suoi brani saranno esclusi dalla playlist."],
+    ["^L'album « (.*) » est d'un artiste banni \\((.*)\\) : il sera exclu de la playlist\\.$", "The album “$1” is by a banned artist ($2): it will be excluded from the playlist.", "El álbum «$1» es de un artista vetado ($2): se excluirá de la playlist.", "Das Album „$1“ stammt von einem gesperrten Künstler ($2): Es wird aus der Playlist ausgeschlossen.", "L'album «$1» è di un artista escluso ($2): sarà escluso dalla playlist."],
+    [" Artistes bannis non ajoutés : ", " Banned artists not added: ", " Artistas vetados no añadidos: ", " Gesperrte Künstler nicht hinzugefügt: ", " Artisti esclusi non aggiunti: "],
+    ["^Attends jusqu'à (.*), puis relance\\.$", "Wait until $1, then try again.", "Espera hasta $1 y vuelve a intentarlo.", "Warte bis $1 und versuche es erneut.", "Attendi fino a $1, poi riprova."],
+    ["^Génération annulée : album illisible ", "Generation cancelled: unreadable album ", "Generación cancelada: álbum ilegible ", "Erstellung abgebrochen: Album nicht lesbar ", "Generazione annullata: album illeggibile "],
     ["« (.*?) » dans le titre", "“$1” in the title", "«$1» en el título", "„$1“ im Titel", "“$1” nel titolo"],
     ["« (.*?) » dans l'album", "“$1” in the album", "«$1» en el álbum", "„$1“ im Album", "“$1” nell'album"],
     ["« (.*?) » dans le nom de l'artiste", "“$1” in the artist name", "«$1» en el nombre del artista", "„$1“ im Künstlernamen", "“$1” nel nome dell'artista"],
@@ -1441,7 +1693,6 @@ Description : ${promptText || "(image uniquement)"}`
     ["^Recherche impossible : ", "Search failed: ", "No se pudo buscar: ", "Suche fehlgeschlagen: ", "Ricerca non riuscita: "],
     ["^Image chargée : ", "Image loaded: ", "Imagen cargada: ", "Bild geladen: ", "Immagine caricata: "],
     ["^Échec token: ", "Token failed: ", "Fallo del token: ", "Token fehlgeschlagen: ", "Token non riuscito: "],
-    ["^Token expiré\\.", "Session expired.", "Sesión caducada.", "Sitzung abgelaufen.", "Sessione scaduta."],
     ["^Album illisible ", "Unreadable album ", "No se pudo leer el álbum ", "Album nicht lesbar ", "Album illeggibile "],
     ["^Génération annulée, likés non indexés : ", "Generation cancelled, liked songs not indexed: ", "Generación cancelada, canciones sin indexar: ", "Erstellung abgebrochen, Lieblingssongs nicht indexiert: ", "Generazione annullata, preferiti non indicizzati: "],
     ["choisis au moins un style, un artiste, un album ou un titre\\.", "pick at least one style, artist, album or track.", "elige al menos un estilo, artista, álbum o canción.", "wähle mindestens einen Stil, Künstler, ein Album oder einen Titel.", "scegli almeno uno stile, un artista, un album o un brano."],
@@ -1456,7 +1707,13 @@ Description : ${promptText || "(image uniquement)"}`
     ["^-- Choisir une playlist \\((\\d+)\\) --", "-- Pick a playlist ($1) --", "-- Elige una playlist ($1) --", "-- Playlist wählen ($1) --", "-- Scegli una playlist ($1) --"],
     ["^ \\((\\d+) titres\\)\\.", " ($1 tracks).", " ($1 canciones).", " ($1 Titel).", " ($1 brani)."],
     ["^Synthèse :$", "Summary:", "Resumen:", "Zusammenfassung:", "Sintesi:"],
-    ["^Erreur :$", "Error:", "Error:", "Fehler:", "Errore:"]
+    ["^Erreur :$", "Error:", "Error:", "Fehler:", "Errore:"],
+    ["Session Spotify expirée : reconnecte-toi\\.", "Spotify session expired: reconnect.", "Sesión de Spotify caducada: vuelve a conectarte.", "Spotify-Sitzung abgelaufen: Verbinde dich erneut.", "Sessione Spotify scaduta: ricollegati."],
+    ["^Génération interrompue\\. Remplacer la liste précédente \\((\\d+) titres\\) par les (\\d+) titres trouvés \\?$", "Generation interrupted. Replace the previous list ($1 tracks) with the $2 tracks found?", "Generación interrumpida. ¿Sustituir la lista anterior ($1 canciones) por las $2 encontradas?", "Erstellung unterbrochen. Die vorherige Liste ($1 Titel) durch die $2 gefundenen Titel ersetzen?", "Generazione interrotta. Sostituire l'elenco precedente ($1 brani) con i $2 trovati?"],
+    ["Génération arrêtée\\.", "Generation stopped.", "Generación detenida.", "Erstellung gestoppt.", "Generazione fermata."],
+    ["Arrêt après 5 échecs de suite : ", "Stopped after 5 failures in a row: ", "Detenido tras 5 fallos seguidos: ", "Nach 5 Fehlern in Folge gestoppt: ", "Interrotto dopo 5 errori di fila: "],
+    ["Liste précédente conservée\\.", "Previous list kept.", "Se conserva la lista anterior.", "Vorherige Liste beibehalten.", "Elenco precedente conservato."],
+    ["(\\d+) titres conservés\\.", "$1 tracks kept.", "Se conservan $1 canciones.", "$1 Titel behalten.", "$1 brani conservati."]
   ].map(([motif, ...textes]) => [new RegExp(motif), textes]);
   let langue = localStorage.getItem("ul_lang") || "fr";
   if (!(langue in NOMS_LANGUES)) langue = "fr";
@@ -1470,7 +1727,7 @@ Description : ${promptText || "(image uniquement)"}`
     return REGLES.reduce((t, [r, textes]) => t.replace(r, textes[i]), fr);
   }
   // Ni les données Spotify ni les styles (termes de recherche) ne sont traduits
-  const EXCLUS = "script, style, #langue, #trackList td:nth-child(2), .res, .chip, .tag, #selectedStylesSummary .x, #confirmNom";
+  const EXCLUS = "script, style, .erreur code, #langue, #trackList td:nth-child(2), .res, .chip, .tag, #selectedStylesSummary .x, #confirmNom";
   function appliquer(noeud) {
     if (noeud.nodeType === 3) {
       if (noeud.parentElement?.closest(EXCLUS)) return;
@@ -1491,6 +1748,7 @@ Description : ${promptText || "(image uniquement)"}`
     document.documentElement.lang = l;
     document.getElementById("langue").value = l;
     appliquer(document.body);
+    majNomDefaut(); renderErreurs();
   }
   new MutationObserver(ms => ms.forEach(m => m.type === "characterData" ? appliquer(m.target) : m.addedNodes.forEach(appliquer)))
     .observe(document.body, { childList: true, characterData: true, subtree: true });
