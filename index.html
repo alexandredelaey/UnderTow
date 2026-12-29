@@ -70,14 +70,16 @@ footer{display:flex;flex-wrap:wrap;gap:8px;margin-top:32px;opacity:.75}
 footer input[type=text],footer input[type=password]{width:220px}footer input,footer button{min-height:30px;font-size:12px;padding:4px 10px}
 footer button{background:none;color:var(--muted);border-color:var(--line);font-weight:400}
 .res button{display:block;margin-top:4px;width:100%;text-align:left}
-.src{display:grid;grid-template-columns:80px 1fr 130px;gap:10px;align-items:center;padding:14px 0;border-bottom:1px solid var(--line)}
-.src label{margin:0;font-weight:700;color:var(--text)}.src .res{grid-column:2/-1;margin:0}.src .res:empty{display:none}
+.bloc{display:flex;flex-direction:column;gap:10px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px;margin:0 0 12px}
+.saisie{display:flex;flex-wrap:wrap;gap:8px}.saisie input{flex:1 1 200px;width:auto;min-width:0;background:var(--bg)}
+.bloc .chips{margin:0}.bloc .chips:empty,.bloc .res:empty{display:none}.bloc .any{margin:0}#suggestionBox{flex-direction:column;gap:8px;align-items:flex-start}
+.badge-ia{border:1px solid var(--mint);color:var(--mint);border-radius:6px;padding:0 5px;margin-right:6px;font-size:11px;font-weight:700}
 .timeline{position:relative;height:36px;margin:8px 0 0}
 .rail{position:absolute;top:15px;left:0;right:0;height:6px;border-radius:3px;background:var(--line)}.rail.plage{background:var(--mint)}
 .timeline input{position:absolute;inset:0;width:100%;margin:0;background:none;appearance:none;-webkit-appearance:none;pointer-events:none}
 .timeline input::-webkit-slider-thumb{-webkit-appearance:none;width:24px;height:24px;border-radius:50%;background:var(--text);border:4px solid var(--mint);pointer-events:auto;cursor:grab}
 .timeline input::-moz-range-thumb{width:16px;height:16px;border-radius:50%;background:var(--text);border:4px solid var(--mint);pointer-events:auto;cursor:grab}
-.timeline input:disabled{opacity:.3}.bornes{display:flex;justify-content:space-between;color:var(--muted)}.bornes strong{color:var(--text);font-size:18px}
+.timeline input:disabled{opacity:.3}.bornes{display:flex;justify-content:space-between;color:var(--muted)}
 #step-3 .box .row{align-items:flex-start}#publishMode,#playlistName,#existingPlaylistSelect{height:42px;line-height:24px}
 .brand{display:flex;gap:14px;align-items:center}.brand h1{font-size:34px;letter-spacing:-.02em;line-height:1}.brand h1 span{color:var(--mint)}
 .duo{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin:12px 0 18px}
@@ -103,7 +105,6 @@ button{min-height:44px}.brand h1{font-size:26px}.brand svg{width:48px;height:48p
 .step-btn{flex-direction:column;gap:4px;text-align:center;padding:6px 2px;font-size:12px;min-width:0}.step-btn small{display:none}
 .promptbar textarea{min-width:100%}.promptbar .dropzone,.promptbar button{flex:1}
 .under input,.under input[type=password]{width:100%}.cols{gap:12px}.cols>.ai-justifications,.refine{flex:1 1 100%}
-.src{grid-template-columns:1fr auto}.src label{grid-column:1/-1}.src .res{grid-column:1/-1}
 #step-3 th:nth-child(4),#step-3 td:nth-child(4){display:none}.why{font-size:11px}
 #step-3 td{padding:4px}#step-3 td button.danger{min-height:36px}
 .wizard-nav .row{margin-left:auto}
@@ -115,7 +116,6 @@ footer{padding-bottom:12px}
 #confirmPub{background:var(--panel);color:var(--text);border:2px solid var(--mint);border-radius:14px;padding:24px;width:min(92vw,420px);text-align:center}
 #confirmPub::backdrop{background:rgba(0,0,0,.7)}#confirmPub h3{font-size:22px;margin:0}#confirmPub a{color:var(--mint);font-weight:700}#confirmPub form{margin-top:16px}
 body.depot::after{content:"";position:fixed;inset:8px;border:3px dashed var(--mint);border-radius:16px;background:rgba(30,215,96,.08);pointer-events:none;z-index:20}
-.themebox{border:1px solid var(--mint);border-radius:10px;padding:12px;margin-bottom:6px}.themebox label{margin-top:0;color:var(--text);font-weight:700}
 .clearbtn{float:right;margin:0 0 8px 12px;min-height:34px;padding:4px 16px}
 .reglages{display:none;max-width:560px}.reglages.active{display:block}
 #gearBtn{flex:none;width:48px;background:none;border:0;border-bottom:4px solid var(--line);border-radius:0;color:var(--muted);display:grid;place-items:center;padding:0}
@@ -140,7 +140,7 @@ body.depot::after{content:"";position:fixed;inset:8px;border:3px dashed var(--mi
 
   <div>
   <main>
-    <nav class="stepper" aria-label="Parcours en 4 étapes"><button class="step-btn active" onclick="goStep(0)"><b>1</b><span>Ambiance<small>Décrire et choisir les styles</small></span></button><button class="step-btn" onclick="goStep(1)"><b>2</b><span>Must have<small>Artiste, album, titre, période</small></span></button><button class="step-btn" onclick="goStep(2)"><b>3</b><span>No way!<small>Exclusions et anti-IA</small></span></button><button class="step-btn" onclick="goStep(3)"><b>4</b><span>Playlist<small>Vérifier et publier</small></span></button><button id="gearBtn" aria-label="Settings" title="Settings" onclick="goReglages()"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="6.5"/><circle cx="12" cy="12" r="2"/><path d="M12 2v3.5M12 18.5V22M2 12h3.5M18.5 12H22M4.9 4.9l2.5 2.5M16.6 16.6l2.5 2.5M19.1 4.9l-2.5 2.5M7.4 16.6l-2.5 2.5"/></svg></button></nav>
+    <nav class="stepper" aria-label="Parcours en 4 étapes"><button class="step-btn active" onclick="goStep(0)"><b>1</b><span>Ambiance<small>Décrire et choisir les styles</small></span></button><button class="step-btn" onclick="goStep(1)"><b>2</b><span>Must have<small>Mots clés, titre, album, artiste</small></span></button><button class="step-btn" onclick="goStep(2)"><b>3</b><span>No way!<small>Exclusions et anti-IA</small></span></button><button class="step-btn" onclick="goStep(3)"><b>4</b><span>Playlist<small>Vérifier et publier</small></span></button><button id="gearBtn" aria-label="Settings" title="Settings" onclick="goReglages()"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="6.5"/><circle cx="12" cy="12" r="2"/><path d="M12 2v3.5M12 18.5V22M2 12h3.5M18.5 12H22M4.9 4.9l2.5 2.5M16.6 16.6l2.5 2.5M19.1 4.9l-2.5 2.5M7.4 16.6l-2.5 2.5"/></svg></button></nav>
 
     <!-- ÉTAPE 1 -->
     <section id="step-0" class="step-panel active">
@@ -168,7 +168,7 @@ body.depot::after{content:"";position:fixed;inset:8px;border:3px dashed var(--mi
 
       <div class="row" style="margin-top:14px">
         <div class="col">
-          <label>Mot-clé / style personnalisé</label>
+          <label>Style personnalisé</label>
           <input type="text" id="customStyleInput" placeholder="Ex: math rock, dub techno, dark folk" onkeydown="if(event.key==='Enter') ajouterStylePerso()">
         </div>
         <div style="align-self:flex-end">
@@ -188,32 +188,44 @@ body.depot::after{content:"";position:fixed;inset:8px;border:3px dashed var(--mi
     <section id="step-1" class="step-panel">
       <button type="button" class="secondary clearbtn" onclick="viderEtape(1)">Clear</button>
       <h2>Must have</h2>
-      <p class="section-lead">Ajoute un artiste, un album ou un titre précis (connexion Spotify requise). Les titres et albums choisis sont ajoutés à la playlist avant les recherches.</p>
-      <div class="themebox"><label for="themeInput">Thème obligatoire</label>
-        <input type="text" id="themeInput" placeholder="Ex : christmas, noël">
-        <div class="hint">Chaque titre trouvé doit contenir l'un de ces mots (titre ou album).</div>
-        <div id="suggestionBox" style="display:none"><h3>Titres proposés par l'IA, inclus en priorité</h3>
+      <p class="section-lead">Ajoute des mots clés, des titres, des albums ou des artistes (la recherche Spotify demande d'être connecté). Les titres et albums choisis sont ajoutés à la playlist avant les recherches.</p>
+      <section class="bloc" id="blocMots">
+        <div class="tete"><label for="q_mot">Mots clés</label><span class="val">Obligatoires dans le titre ou l'album</span></div>
+        <div class="saisie"><input type="text" id="q_mot" placeholder="Ex : christmas, noël" onkeydown="if(event.key==='Enter') ajouterMot()"><button class="secondary" onclick="ajouterMot()">Ajouter</button></div>
+        <div id="motTags" class="chips"></div>
+      </section>
+      <section class="bloc" id="blocTitre">
+        <div class="tete"><label for="q_track">Titre</label></div>
+        <div class="saisie"><input type="text" id="q_track" placeholder="Ex : Paranoid Android" onkeydown="if(event.key==='Enter') chercherSource('track')"><button class="secondary" onclick="chercherSource('track')">Rechercher</button></div>
+        <div id="r_track" class="res"></div>
+        <div id="trackTags" class="chips"></div>
+        <div id="suggestionBox" style="display:none">
           <div id="suggestionTags" class="chips"></div>
-          <button type="button" class="secondary" id="restaurerBtn" onclick="restaurerSuggestions()">Restaurer les titres retirés</button></div></div>
-      <div class="src"><label for="q_artist">Artiste</label>
-        <input type="text" id="q_artist" placeholder="Ex : Radiohead" onkeydown="if(event.key==='Enter') chercherSource('artist')">
-        <button class="secondary" onclick="chercherSource('artist')">Rechercher</button>
-        <div id="r_artist" class="res"></div><div id="includeArtistTags" class="chips res"></div></div>
-      <div class="src"><label for="q_album">Album</label>
-        <input type="text" id="q_album" placeholder="Ex : OK Computer" onkeydown="if(event.key==='Enter') chercherSource('album')">
-        <button class="secondary" onclick="chercherSource('album')">Rechercher</button>
-        <div id="r_album" class="res"></div><div id="albumTags" class="chips res"></div></div>
-      <div class="src"><label for="q_track">Titre</label>
-        <input type="text" id="q_track" placeholder="Ex : Paranoid Android" onkeydown="if(event.key==='Enter') chercherSource('track')">
-        <button class="secondary" onclick="chercherSource('track')">Rechercher</button>
-        <div id="r_track" class="res"></div><div id="trackTags" class="chips res"></div></div>
-      <h3 id="periodeTitre">Période</h3>
-      <label class="any"><input type="checkbox" id="anyTime" onchange="majPeriode()"> Anytime (aucune restriction d'année)</label>
-      <div class="timeline"><div class="rail"></div><div class="rail plage" id="plage"></div>
-        <input type="range" id="yearMin" aria-label="Année de début" min="1950" max="2026" value="1985" oninput="majPeriode('min')">
-        <input type="range" id="yearMax" aria-label="Année de fin" min="1950" max="2026" value="2026" oninput="majPeriode('max')">
-      </div>
-      <div class="bornes"><span>1950</span><strong id="periodeTexte">1985 – 2026</strong><span>2026</span></div>
+          <div class="hint">Les titres marqués IA restent soumis aux exclusions de No way!.</div>
+          <button type="button" class="secondary" id="restaurerBtn" onclick="restaurerSuggestions()">Restaurer les titres retirés</button>
+        </div>
+      </section>
+      <section class="bloc" id="blocAlbum">
+        <div class="tete"><label for="q_album">Album</label></div>
+        <div class="saisie"><input type="text" id="q_album" placeholder="Ex : OK Computer" onkeydown="if(event.key==='Enter') chercherSource('album')"><button class="secondary" onclick="chercherSource('album')">Rechercher</button></div>
+        <div id="r_album" class="res"></div>
+        <div id="albumTags" class="chips"></div>
+      </section>
+      <section class="bloc" id="blocArtiste">
+        <div class="tete"><label for="q_artist">Artiste</label></div>
+        <div class="saisie"><input type="text" id="q_artist" placeholder="Ex : Radiohead" onkeydown="if(event.key==='Enter') chercherSource('artist')"><button class="secondary" onclick="chercherSource('artist')">Rechercher</button></div>
+        <div id="r_artist" class="res"></div>
+        <div id="includeArtistTags" class="chips"></div>
+      </section>
+      <section class="bloc" id="blocPeriode">
+        <div class="tete"><label for="yearMin" id="periodeTitre">Période</label><strong class="val" id="periodeTexte">Anytime</strong></div>
+        <label class="any"><input type="checkbox" id="anyTime" checked onchange="majPeriode()"> Anytime (aucune restriction d'année)</label>
+        <div class="timeline"><div class="rail"></div><div class="rail plage" id="plage"></div>
+          <input type="range" id="yearMin" aria-label="Année de début" min="1950" max="2026" value="1985" oninput="majPeriode('min')">
+          <input type="range" id="yearMax" aria-label="Année de fin" min="1950" max="2026" value="2026" oninput="majPeriode('max')">
+        </div>
+        <div class="bornes"><span>1950</span><span>2026</span></div>
+      </section>
     </section>
 
     <!-- ÉTAPE 3 -->
@@ -333,8 +345,6 @@ body.depot::after{content:"";position:fixed;inset:8px;border:3px dashed var(--mi
       <div class="box">
         <label for="nbTitres" style="margin-top:0">Titres proposés par Gemini</label>
         <div class="curseur"><input type="range" id="nbTitres" min="10" max="60" step="10" value="30" oninput="majReglagesIA()"><output id="nbTitresVal">30</output></div>
-        <label for="nbArtistes">Artistes proposés par Gemini</label>
-        <div class="curseur"><input type="range" id="nbArtistes" min="0" max="10" step="1" value="5" oninput="majReglagesIA()"><output id="nbArtistesVal">5</output></div>
       </div>
       <div class="row">
         <button class="secondary" onclick="diagSpotify()">Diag</button>
@@ -390,7 +400,7 @@ body.depot::after{content:"";position:fixed;inset:8px;border:3px dashed var(--mi
   let existingTrackKeys = new Set();
   let likesIndexes = false;
   let picks = [], trouves = [], enCours = false, stopDemande = false;
-  let suggestions = [], suggestionsOrigine = [], artistesIA = [], likesHeure = null;
+  let suggestions = [], suggestionsOrigine = [], motsCles = [], motsIA = [], likesHeure = null;
   const anneeCourante = new Date().getFullYear();
   for (const id of ["yearMin", "yearMax"]) document.getElementById(id).max = anneeCourante;
   document.getElementById("yearMax").value = anneeCourante;
@@ -470,10 +480,10 @@ body.depot::after{content:"";position:fixed;inset:8px;border:3px dashed var(--mi
       el("localFallbackBtn").style.display = "none";
       el("aiResultHint").textContent = "Sans clé Gemini : analyse locale.";
     } else if (n === 1) {
-      appliquerTheme([], [], []);
+      motsCles = []; vider("q_mot"); appliquerTheme([], []);
       includedArtists = []; picks = []; trouves = []; renderPicks();
       for (const type of ["artist", "album", "track"]) { el("q_" + type).value = ""; el("r_" + type).innerHTML = ""; }
-      el("anyTime").checked = false;
+      el("anyTime").checked = true;
       el("yearMin").value = 1985; el("yearMax").value = anneeCourante;
     } else if (n === 2) {
       bannedArtists = []; activeAiPatterns.clear();
@@ -495,20 +505,32 @@ body.depot::after{content:"";position:fixed;inset:8px;border:3px dashed var(--mi
   function retirerSuggestion(i) { suggestions.splice(i, 1); renderSuggestions(); }
   function restaurerSuggestions() { suggestions = [...suggestionsOrigine]; renderSuggestions(); }
   function renderSuggestions() {
-    document.getElementById("suggestionBox").style.display = suggestionsOrigine.length ? "block" : "none";
+    document.getElementById("suggestionBox").style.display = suggestionsOrigine.length ? "flex" : "none";
     document.getElementById("restaurerBtn").style.display = suggestions.length < suggestionsOrigine.length ? "inline-block" : "none";
-    document.getElementById("suggestionTags").innerHTML = suggestions.map((x, i) => `<button class="chip" onclick="retirerSuggestion(${i})">${escapeHtml(x.title)} – ${escapeHtml(x.artist)} ✕</button>`).join("");
+    document.getElementById("suggestionTags").innerHTML = suggestions.map((x, i) => `<button class="chip" onclick="retirerSuggestion(${i})"><span class="badge-ia">${escapeHtml(traduire("IA"))}</span>${escapeHtml(x.title)} – ${escapeHtml(x.artist)} ✕</button>`).join("");
   }
-  // Chaque analyse remplace le thème, les titres et les artistes de la précédente
-  function appliquerTheme(termes, titres, artistes) {
-    includedArtists = includedArtists.filter(a => !artistesIA.includes(a));
-    // Un artiste banni proposé par l'IA n'est pas ajouté ; il est signalé
-    artistesIA = artistes.filter(a => !includedArtists.includes(a) && !estBanni(a));
-    includedArtists.push(...artistesIA);
-    document.getElementById("themeInput").value = termes.join(", ");
+  // Chaque analyse remplace les mots clés et les titres de la précédente ; les mots ajoutés à la main restent
+  function appliquerTheme(mots, titres) {
+    motsCles = motsCles.filter(m => !motsIA.includes(m));
+    motsIA = [];
+    for (const m of mots) if (ajouterMotCle(m)) motsIA.push(m);
+    renderMots();
     suggestions = titres;
     suggestionsOrigine = [...titres];
     renderSuggestions();
+  }
+  function ajouterMotCle(mot) {
+    if (!mot || motsCles.some(m => sansAccents(m) === sansAccents(mot))) return false;
+    motsCles.push(mot); return true;
+  }
+  function ajouterMot() {
+    const el = document.getElementById("q_mot");
+    el.value.split(",").forEach(m => ajouterMotCle(m.trim()));
+    el.value = ""; renderMots();
+  }
+  function retirerMot(i) { motsCles.splice(i, 1); renderMots(); }
+  function renderMots() {
+    document.getElementById("motTags").innerHTML = motsCles.map((m, i) => `<button class="chip" onclick="retirerMot(${i})">${escapeHtml(m)} ✕</button>`).join("");
   }
   const sansAccents = x => x.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
   // Mot ou expression entière : « udio » ne correspond pas à « Studio »
@@ -708,13 +730,14 @@ body.depot::after{content:"";position:fixed;inset:8px;border:3px dashed var(--mi
       fromImg.forEach(([v, why]) => { matched.add(v); if (!reasons[v]) reasons[v] = why; });
     }
     if (!matched.size) ["indie rock", "trip-hop", "chill", "synthwave"].forEach(v => { matched.add(v); reasons[v] = "Sélection par défaut"; });
-    appliquerTheme([], [], []);
+    appliquerTheme([], []);
+    document.getElementById("anyTime").checked = true; majPeriode();
     selectedStyles = matched;
     if (promptText) { document.getElementById("playlistName").value = promptText.slice(0, 42); nomAuto = false; }
     renderChips();
-    renderJustifications(`Analyse locale (${matched.size} mots-clés).`, reasons, false);
-    document.getElementById("aiResultHint").textContent = `Mode local : ${matched.size} mots-clés justifiés.`;
-    setStatus(`Propositions locales appliquées (${matched.size} mots-clés).`);
+    renderJustifications(`Analyse locale (${matched.size} styles).`, reasons, false);
+    document.getElementById("aiResultHint").textContent = `Mode local : ${matched.size} styles justifiés.`;
+    setStatus(`Propositions locales appliquées (${matched.size} styles).`);
   }
 
   async function appliquerRepliLocal() {
@@ -739,7 +762,7 @@ body.depot::after{content:"";position:fixed;inset:8px;border:3px dashed var(--mi
     document.getElementById("aiResultHint").textContent = "Analyse Gemini annulée.";
   }
   const listeTextes = v => (Array.isArray(v) ? v : []).map(x => String(x).trim()).filter(Boolean);
-  const reponseUtile = r => Boolean(r) && (["styles", "themeTerms", "artists"].some(k => listeTextes(r[k]).length) || (Array.isArray(r.tracks) && r.tracks.some(t => t?.title && t?.artist)));
+  const reponseUtile = r => Boolean(r) && (["styles", "themeTerms"].some(k => listeTextes(r[k]).length) || (Array.isArray(r.tracks) && r.tracks.some(t => t?.title && t?.artist)));
 
   async function lancerAssistantIA() {
     const promptText = document.getElementById("aiPrompt").value.trim();
@@ -760,8 +783,8 @@ body.depot::after{content:"";position:fixed;inset:8px;border:3px dashed var(--mi
       try {
         const parts = [{
           text: `Tu es un curateur musical. Réponds UNIQUEMENT en JSON valide :
-{"playlistName":"string","styles":["4 à 8 mots-clés courts en minuscule"],"styleReasons":{"mot_cle":"justification courte en français"},"artists":["${document.getElementById("nbArtistes").value} artistes au maximum"],"themeTerms":["0 à 3 mots"],"tracks":[{"title":"string","artist":"string","reason":"lien concret avec la demande, 12 mots maximum, en français"}],"yearMin":null,"yearMax":null,"note":"1 phrase"}.
-themeTerms : seulement si la demande a un sujet précis (fête, saison, lieu...), les mots que l'on trouve dans les titres de chansons sur ce sujet (ex. "christmas", "noël"), sinon [].
+{"playlistName":"string","styles":["4 à 8 styles ou ambiances, courts, en minuscule"],"styleReasons":{"style":"justification courte en français"},"themeTerms":["0 à 3 mots"],"tracks":[{"title":"string","artist":"string","reason":"lien concret avec la demande, 12 mots maximum, en français"}],"yearMin":null,"yearMax":null,"note":"1 phrase"}.
+themeTerms : mots clés, seulement si la demande a un sujet précis (fête, saison, lieu...), les mots que l'on trouve dans les titres de chansons sur ce sujet (ex. "christmas", "noël"), sinon [].
 tracks : ${document.getElementById("nbTitres").value} chansons réelles qui réunissent TOUS les critères de la demande à la fois, les plus évidentes d'abord. Le lien avec la demande (titre, album, sujet ou genre) doit être évident ; sinon ne propose pas la chanson.
 yearMin, yearMax : des années uniquement si la demande évoque une époque, sinon null.
 Description : ${promptText || "(image uniquement)"}`
@@ -789,19 +812,18 @@ Description : ${promptText || "(image uniquement)"}`
         const textes = listeTextes;
         const termes = textes(parsed.themeTerms).slice(0, 3);
         const titres = (Array.isArray(parsed.tracks) ? parsed.tracks : []).filter(x => x?.title && x?.artist).slice(0, +document.getElementById("nbTitres").value).map(x => ({ title: String(x.title), artist: String(x.artist), reason: String(x.reason || "") }));
-        appliquerTheme(termes, titres, textes(parsed.artists).slice(0, +document.getElementById("nbArtistes").value));
+        appliquerTheme(termes, titres);
         const periode = periodeAnalyse(parsed.yearMin, parsed.yearMax);
         if (periode) {
           document.getElementById("anyTime").checked = false;
           [document.getElementById("yearMin").value, document.getElementById("yearMax").value] = periode;
-        } else if (termes.length) document.getElementById("anyTime").checked = true;
+        } else document.getElementById("anyTime").checked = true;
         majPeriode();
         if (parsed.playlistName) { document.getElementById("playlistName").value = parsed.playlistName; nomAuto = false; }
         renderChips();
         renderJustifications(parsed.note || `Propositions par ${model}.`, parsed.styleReasons || {}, false);
-        hint.textContent = `Gemini (${model}) : ${selectedStyles.size} mots-clés justifiés.${cache ? " Réponse en cache." : ""}`;
-        const bannis = textes(parsed.artists).filter(estBanni);
-        setStatus(`IA appliquée : ${selectedStyles.size} mots-clés, ${titres.length} titres proposés.${bannis.length ? ` Artistes bannis non ajoutés : ${bannis.join(", ")}.` : ""}`);
+        hint.textContent = `Gemini (${model}) : ${selectedStyles.size} styles justifiés.${cache ? " Réponse en cache." : ""}`;
+        setStatus(`IA appliquée : ${selectedStyles.size} styles, ${titres.length} titres proposés.`);
         return;
       } catch (e) {
         if (jeton !== jetonAnalyse) return;
@@ -1047,8 +1069,8 @@ Description : ${promptText || "(image uniquement)"}`
       try { await chargerLikes(); }
       catch (e) { signalerErreur(e); return setStatus("Génération annulée : likés non indexés."); }
     }
-    const termes = document.getElementById("themeInput").value.split(",").map(x => x.trim()).filter(Boolean);
-    if (!selectedStyles.size && !includedArtists.length && !picks.length && !suggestions.length && !termes.length) { goStep(0); throw new Error("choisis au moins un style, un artiste, un album ou un titre."); }
+    const termes = [...motsCles];
+    if (!selectedStyles.size && !includedArtists.length && !picks.length && !suggestions.length && !termes.length) { goStep(0); throw new Error("choisis au moins un style, un mot clé, un titre, un album ou un artiste."); }
     const maxReq = Math.min(400, Math.ceil(target * 1.5) + 40) + suggestions.length;
 
     const queries = [], origine = new Map();
@@ -1112,7 +1134,7 @@ Description : ${promptText || "(image uniquement)"}`
       if (termes.length && !liens.length) return null;
       if (o.genre) liens.push(`Genre Spotify : ${o.genre}`);
       if (o.artiste && t.artists.some(a => sansAccents(a.name) === sansAccents(o.artiste)))
-        liens.push(`${artistesIA.includes(o.artiste) ? "Artiste suggéré par l'IA" : "Artiste choisi"} : ${o.artiste}`);
+        liens.push(`Artiste choisi : ${o.artiste}`);
       for (const st of styles) {
         const champ = champs.find(c => contient(c[1], st));
         if (champ) { liens.push(`« ${st} » dans ${champ[0]}`); break; }
@@ -1307,7 +1329,7 @@ Description : ${promptText || "(image uniquement)"}`
   function escapeHtml(s) { return String(s).replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c])); }
 
   function majReglagesIA() {
-    for (const [id, cle] of [["nbTitres", "ul_nb_titres"], ["nbArtistes", "ul_nb_artistes"]]) {
+    for (const [id, cle] of [["nbTitres", "ul_nb_titres"]]) {
       const v = document.getElementById(id).value;
       document.getElementById(id + "Val").textContent = v;
       localStorage.setItem(cle, v);
@@ -1372,13 +1394,13 @@ Description : ${promptText || "(image uniquement)"}`
   function exporterRegles() {
     const data = {
       clientId: document.getElementById("clientId").value.trim(), playlistName: document.getElementById("playlistName").value,
-      theme: document.getElementById("themeInput").value, suggestions, selectedStyles: [...selectedStyles], customStyles: [...customStyles], includedArtists,
+      theme: motsCles.join(", "), suggestions, selectedStyles: [...selectedStyles], customStyles: [...customStyles], includedArtists,
       picks, anyTime: document.getElementById("anyTime").checked, targetCount: document.getElementById("targetCount").value, yearMin: document.getElementById("yearMin").value, yearMax: document.getElementById("yearMax").value,
       excludeExplicit: document.getElementById("excludeExplicit").checked, excludeExisting: document.getElementById("excludeExisting").checked,
       excludeAiHeuristic: document.getElementById("excludeAiHeuristic").checked,
       uniqueArtist: document.getElementById("uniqueArtist").checked, uniqueAlbum: document.getElementById("uniqueAlbum").checked,
       depth: document.getElementById("depth").value,
-      nbTitres: document.getElementById("nbTitres").value, nbArtistes: document.getElementById("nbArtistes").value,
+      nbTitres: document.getElementById("nbTitres").value,
       bannedArtists, activeAiPatterns: [...activeAiPatterns]
     };
     telecharger("regles_spotify_v4.json", JSON.stringify(data, null, 2), "application/json");
@@ -1410,10 +1432,10 @@ Description : ${promptText || "(image uniquement)"}`
       customStyles = new Set(Array.isArray(d.customStyles) ? d.customStyles : []);
       includedArtists = Array.isArray(d.includedArtists) ? d.includedArtists : [];
       document.getElementById("targetCount").value = Math.max(10, Math.min(200, Math.round((+d.targetCount || 100) / 10) * 10));
-      document.getElementById("anyTime").checked = !!d.anyTime;
+      document.getElementById("anyTime").checked = d.anyTime ?? true;
       picks = d.picks || []; renderPicks();
-      document.getElementById("themeInput").value = d.theme || "";
-      suggestions = Array.isArray(d.suggestions) ? d.suggestions : []; suggestionsOrigine = [...suggestions]; artistesIA = []; renderSuggestions();
+      motsCles = []; motsIA = []; String(d.theme || "").split(",").forEach(m => ajouterMotCle(m.trim())); renderMots();
+      suggestions = Array.isArray(d.suggestions) ? d.suggestions : []; suggestionsOrigine = [...suggestions]; renderSuggestions();
       document.getElementById("yearMin").value = d.yearMin || 1985;
       document.getElementById("yearMax").value = d.yearMax || 2026;
       document.getElementById("excludeExplicit").checked = d.excludeExplicit ?? true;
@@ -1424,7 +1446,7 @@ Description : ${promptText || "(image uniquement)"}`
       bannedArtists = Array.isArray(d.bannedArtists) ? d.bannedArtists : [];
       activeAiPatterns = new Set(Array.isArray(d.activeAiPatterns) ? d.activeAiPatterns : PRESET_AI);
       document.getElementById("depth").value = d.depth || 3; majProfondeur();
-      document.getElementById("nbTitres").value = d.nbTitres ?? 30; document.getElementById("nbArtistes").value = d.nbArtistes ?? 5; majReglagesIA();
+      document.getElementById("nbTitres").value = d.nbTitres ?? 30; majReglagesIA();
       renderChips(); setStatus("Règles importées.");
       const messages = [...includedArtists.filter(estBanni).map(a => texteConflit(a)),
         ...picks.filter(p => p.type === "album").flatMap(p => (p.data.artists || []).filter(a => estBanni(a.name)).map(a => texteConflit(a.name, p.data.name)))];
@@ -1452,7 +1474,7 @@ Description : ${promptText || "(image uniquement)"}`
   if (savedId) document.getElementById("clientId").value = savedId;
   const savedGemini = localStorage.getItem("gemini_api_key");
   if (savedGemini) document.getElementById("geminiKey").value = savedGemini;
-  for (const [id, cle] of [["nbTitres", "ul_nb_titres"], ["nbArtistes", "ul_nb_artistes"]]) document.getElementById(id).value = localStorage.getItem(cle) ?? document.getElementById(id).value;
+  for (const [id, cle] of [["nbTitres", "ul_nb_titres"]]) document.getElementById(id).value = localStorage.getItem(cle) ?? document.getElementById(id).value;
   majReglagesIA();
   majBadgeAuth(); renderChips(); goStep(0); verifierCallbackOAuth();
   if (accessToken) chargerListePlaylists(true);
@@ -1471,6 +1493,13 @@ Description : ${promptText || "(image uniquement)"}`
   const LOCALES = { fr: "fr-BE", en: "en-GB", es: "es-ES", de: "de-DE", it: "it-IT" };
   const ORDRE = ["en", "es", "de", "it"];
   const TEXTES = {
+    "Ajoute des mots clés, des titres, des albums ou des artistes (la recherche Spotify demande d'être connecté). Les titres et albums choisis sont ajoutés à la playlist avant les recherches.": ["Add keywords, tracks, albums or artists (Spotify search requires a connection). Chosen tracks and albums are added to the playlist before the searches.", "Añade palabras clave, canciones, álbumes o artistas (la búsqueda en Spotify requiere conexión). Las canciones y álbumes elegidos se añaden a la playlist antes de las búsquedas.", "Füge Stichwörter, Titel, Alben oder Künstler hinzu (für die Spotify-Suche musst du verbunden sein). Gewählte Titel und Alben kommen vor den Suchergebnissen in die Playlist.", "Aggiungi parole chiave, brani, album o artisti (la ricerca su Spotify richiede il collegamento). I brani e gli album scelti vengono aggiunti alla playlist prima delle ricerche."],
+    "Mots clés": ["Keywords", "Palabras clave", "Stichwörter", "Parole chiave"],
+    "Obligatoires dans le titre ou l'album": ["Required in the track or album name", "Obligatorias en el título o el álbum", "Pflicht im Titel oder Album", "Obbligatorie nel titolo o nell'album"],
+    "Style personnalisé": ["Custom style", "Estilo propio", "Eigener Stil", "Stile personalizzato"],
+    "Mots clés, titre, album, artiste": ["Keywords, track, album, artist", "Palabras clave, canción, álbum, artista", "Stichwörter, Titel, Album, Künstler", "Parole chiave, brano, album, artista"],
+    "IA": ["AI", "IA", "KI", "IA"],
+    "Les titres marqués IA restent soumis aux exclusions de No way!.": ["Tracks marked AI are still subject to the No way! exclusions.", "Las canciones marcadas IA siguen sujetas a las exclusiones de No way!.", "Mit KI markierte Titel unterliegen weiterhin den Ausschlüssen von No way!.", "I brani contrassegnati IA restano soggetti alle esclusioni di No way!."],
     "Analyse Gemini annulée.": ["Gemini analysis cancelled.", "Análisis de Gemini cancelado.", "Gemini-Analyse abgebrochen.", "Analisi Gemini annullata."],
     "Gemini n'a rien proposé.": ["Gemini suggested nothing.", "Gemini no ha propuesto nada.", "Gemini hat nichts vorgeschlagen.", "Gemini non ha proposto nulla."],
     "Précise la description, ou utilise « Repli local immédiat ».": ["Make the description more specific, or use “Instant local fallback”.", "Precisa la descripción o usa el análisis local.", "Beschreibe genauer oder nutze die lokale Analyse.", "Precisa la descrizione, oppure usa l'analisi locale."],
@@ -1661,9 +1690,9 @@ Description : ${promptText || "(image uniquement)"}`
     ["^IA : ", "AI: ", "IA: ", "KI: ", "IA: "],
     ["^Vérification des titres proposés : (.*)\\.\\.\\.$", "Checking suggested tracks: $1...", "Comprobando canciones propuestas: $1...", "Vorgeschlagene Titel werden geprüft: $1...", "Verifica dei brani proposti: $1..."],
     ["Titres proposés introuvables : (\\d+)", "Suggested tracks not found: $1", "Canciones propuestas no encontradas: $1", "Vorgeschlagene Titel nicht gefunden: $1", "Brani proposti non trovati: $1"],
-    ["^IA appliquée : (\\d+) mots-clés, (\\d+) titres proposés\\.$", "AI applied: $1 keywords, $2 suggested tracks.", "IA aplicada: $1 palabras clave, $2 canciones propuestas.", "KI angewendet: $1 Stichwörter, $2 vorgeschlagene Titel.", "IA applicata: $1 parole chiave, $2 brani proposti."],
+    ["^IA appliquée : (\\d+) styles, (\\d+) titres proposés\\.$", "AI applied: $1 styles, $2 suggested tracks.", "IA aplicada: $1 estilos, $2 canciones propuestas.", "KI angewendet: $1 Stile, $2 vorgeschlagene Titel.", "IA applicata: $1 stili, $2 brani proposti."],
     ["^Analyse Gemini en cours\\.\\.\\. (\\d+) s$", "Gemini is analyzing... $1 s", "Gemini está analizando... $1 s", "Gemini analysiert... $1 s", "Gemini sta analizzando... $1 s"],
-    ["^Gemini \\((.*)\\) : (\\d+) mots-clés justifiés\\.", "Gemini ($1): $2 keywords explained.", "Gemini ($1): $2 palabras clave justificadas.", " Antwort aus dem Cache.", " Risposta dalla cache."],
+    ["^Gemini \\((.*)\\) : (\\d+) styles justifiés\\.", "Gemini ($1): $2 styles explained.", "Gemini ($1): $2 estilos justificados.", " Antwort aus dem Cache.", " Risposta dalla cache."],
     [" Réponse en cache\\.$", " Cached answer.", " Respuesta en caché.", "Gemini ($1): $2 Stichwörter begründet.", "Gemini ($1): $2 parole chiave motivate."],
     ["^Propositions par (.*)\\.$", "Suggestions by $1.", "Propuestas de $1.", "Vorschläge von $1.", "Proposte di $1."],
     ["^Quota Spotify : réessaie après (.*)$", "Spotify quota: retry after $1", "Cuota de Spotify: reintenta después de $1", "Spotify-Kontingent: erneut versuchen nach $1", "Quota Spotify: riprova dopo $1"],
@@ -1695,14 +1724,14 @@ Description : ${promptText || "(image uniquement)"}`
     ["^Échec token: ", "Token failed: ", "Fallo del token: ", "Token fehlgeschlagen: ", "Token non riuscito: "],
     ["^Album illisible ", "Unreadable album ", "No se pudo leer el álbum ", "Album nicht lesbar ", "Album illeggibile "],
     ["^Génération annulée, likés non indexés : ", "Generation cancelled, liked songs not indexed: ", "Generación cancelada, canciones sin indexar: ", "Erstellung abgebrochen, Lieblingssongs nicht indexiert: ", "Generazione annullata, preferiti non indicizzati: "],
-    ["choisis au moins un style, un artiste, un album ou un titre\\.", "pick at least one style, artist, album or track.", "elige al menos un estilo, artista, álbum o canción.", "wähle mindestens einen Stil, Künstler, ein Album oder einen Titel.", "scegli almeno uno stile, un artista, un album o un brano."],
+    ["choisis au moins un style, un mot clé, un titre, un album ou un artiste\\.", "pick at least one style, keyword, track, album or artist.", "elige al menos un estilo, palabra clave, canción, álbum o artista.", "wähle mindestens einen Stil, ein Stichwort, einen Titel, ein Album oder einen Künstler.", "scegli almeno uno stile, una parola chiave, un brano, un album o un artista."],
     ["^(\\d+) titres likés indexés à (.*)\\.$", "$1 liked songs indexed at $2.", "$1 canciones indexadas a las $2.", "$1 Lieblingssongs um $2 indexiert.", "$1 brani preferiti indicizzati alle $2."],
     ["^(\\d+) titres likés indexés\\.$", "$1 liked songs indexed.", "$1 canciones indexadas.", "$1 Lieblingssongs indexiert.", "$1 brani preferiti indicizzati."],
     ["^(\\d+) playlists chargées\\.", "$1 playlists loaded.", "$1 playlists cargadas.", "$1 Playlists geladen.", "$1 playlist caricate."],
     ["^Dérivé du terme", "From the term", "Derivado del término", "Abgeleitet vom Begriff", "Derivato dal termine"],
-    ["^Analyse locale \\((\\d+) mots-clés\\)\\.", "Local analysis ($1 keywords).", "Análisis local ($1 palabras clave).", "Lokale Analyse ($1 Stichwörter).", "Analisi locale ($1 parole chiave)."],
-    ["^Mode local : (\\d+) mots-clés justifiés\\.", "Local mode: $1 keywords explained.", "Modo local: $1 palabras clave justificadas.", "Lokaler Modus: $1 Stichwörter begründet.", "Modalità locale: $1 parole chiave motivate."],
-    ["^Propositions locales appliquées \\((\\d+) mots-clés\\)\\.", "Local suggestions applied ($1 keywords).", "Propuestas locales aplicadas ($1 palabras clave).", "Lokale Vorschläge angewendet ($1 Stichwörter).", "Proposte locali applicate ($1 parole chiave)."],
+    ["^Analyse locale \\((\\d+) styles\\)\\.", "Local analysis ($1 styles).", "Análisis local ($1 estilos).", "Lokale Analyse ($1 Stile).", "Analisi locale ($1 stili)."],
+    ["^Mode local : (\\d+) styles justifiés\\.", "Local mode: $1 styles explained.", "Modo local: $1 estilos justificados.", "Lokaler Modus: $1 Stile begründet.", "Modalità locale: $1 stili motivati."],
+    ["^Propositions locales appliquées \\((\\d+) styles\\)\\.", "Local suggestions applied ($1 styles).", "Propuestas locales aplicadas ($1 estilos).", "Lokale Vorschläge angewendet ($1 Stile).", "Proposte locali applicate ($1 stili)."],
     ["^Résultats (\\d+) à (\\d+)$", "Results $1 to $2", "Resultados $1 a $2", "Ergebnisse $1 bis $2", "Risultati da $1 a $2"],
     ["^-- Choisir une playlist \\((\\d+)\\) --", "-- Pick a playlist ($1) --", "-- Elige una playlist ($1) --", "-- Playlist wählen ($1) --", "-- Scegli una playlist ($1) --"],
     ["^ \\((\\d+) titres\\)\\.", " ($1 tracks).", " ($1 canciones).", " ($1 Titel).", " ($1 brani)."],
@@ -1748,7 +1777,7 @@ Description : ${promptText || "(image uniquement)"}`
     document.documentElement.lang = l;
     document.getElementById("langue").value = l;
     appliquer(document.body);
-    majNomDefaut(); renderErreurs();
+    majNomDefaut(); renderErreurs(); renderSuggestions();
   }
   new MutationObserver(ms => ms.forEach(m => m.type === "characterData" ? appliquer(m.target) : m.addedNodes.forEach(appliquer)))
     .observe(document.body, { childList: true, characterData: true, subtree: true });
