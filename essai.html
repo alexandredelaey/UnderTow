@@ -38,7 +38,8 @@
     <div>
       <button id="test">Surface + Abysses</button>
       <button id="surface">Surface</button>
-      <button id="groupes">Abysses</button>
+      <button id="groupes">Abysses par artistes</button>
+      <button id="parGenres">Abysses par genres</button>
       <button id="arreter" disabled>Arrêter</button>
       <button id="copier" disabled>Copier le rapport</button>
     </div>
@@ -52,7 +53,8 @@
   const MODELE = "gemini-3.5-flash-lite";
   const NIVEAUX = [
     { nom: "Surface", consigne: "PROFONDEUR SURFACE : propose les titres les plus connus et les plus évidents sur cette demande, ceux qu'un auditeur occasionnel reconnaîtrait." },
-    { nom: "Abysses", groupes: true }
+    { nom: "Abysses par artistes", groupes: true },
+    { nom: "Abysses par genres", parGenres: true }
   ];
   const $ = id => document.getElementById(id);
   const sansAccents = x => String(x).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
@@ -68,7 +70,7 @@
   const essais = new Map(); // un essai par niveau
   let stop = false, sujet = "";
   const ATTENTES = [5, 15, 30, 60];
-  const BOUTONS = ["test", "surface", "groupes"];
+  const BOUTONS = ["test", "surface", "groupes", "parGenres"];
   const fatale = message => Object.assign(new Error(message), { fatale: true });
 
   function lireImage(fichier) {
@@ -107,8 +109,10 @@
         return { relances, duree: (Date.now() - debut) / 1000,
           titres: data[champ].filter(t => t?.artist && (t.title || champ === "sources")),
           evidents: Array.isArray(data.evidents) ? data.evidents.map(String) : [], annees: [Number(data.yearMin), Number(data.yearMax)],
+          genres: Array.isArray(data.genres) ? data.genres.map(x => String(x).toLowerCase().replace(/"/g, "").trim()).filter(Boolean).slice(0, 5) : [],
+          ambiance: Array.isArray(data.ambiance) ? data.ambiance.map(x => String(x).replace(/["':]/g, "").trim()).filter(Boolean).slice(0, 6) : [],
           chansons: Array.isArray(data.titresEvidents) ? data.titresEvidents.map(String) : [],
-          mots: Array.isArray(data.motsSujet) ? data.motsSujet.map(x => String(x).replace(/"/g, "").trim()).filter(Boolean).slice(0, 6) : [] };
+          mots: /noel|christmas/.test(sansAccents(data.fete || "")) ? ["christmas", "noel", "xmas", "santa"] : [] };
       }
       if (![500, 502, 503, 504].includes(res.status) || relances >= ATTENTES.length) throw new Error(`Gemini ${MODELE} : HTTP ${res.status} ${json?.error?.message || ""}`);
       for (let r = ATTENTES[relances]; r > 0 && !stop; r--) {
@@ -151,8 +155,10 @@
   }
 
   function resumer(e) {
-    const methode = e.mots?.length ? `mots du sujet : ${e.mots.join(", ")}` : "méthode par albums";
-    const detail = e.groupes
+    const methode = e.mots?.length ? "méthode Noël" : "méthode par albums";
+    const detail = e.parGenres
+      ? `genres : ${e.listeGenres.join(", ")} · mots : ${e.ambiance.join(", ")} · ${e.recherches} recherches · ${e.trouves.length} titres · ${e.trouves.filter(t => t.note.includes("évidente")).length} chansons évidentes en complément`
+      : e.groupes
       ? `${methode} · ${e.proposes} sources proposées · ${e.recherches} recherches · ${e.trouves.length} titres · ${e.absents.length} sources sans résultat · ${e.ecartes.length} artistes évidents écartés · ${e.trouves.filter(t => t.note.includes("évidente")).length} chansons évidentes en complément`
       : `${e.proposes} proposés · ${e.verifies} vérifiés · ${e.recherches} recherches · ${e.trouves.length} trouvés (dont ${e.souples} à la 2e recherche) · ${e.absents.length} introuvables`;
     e.resume.textContent = `Gemini ${e.duree.toFixed(1)} s · ${detail}${e.horsPeriode ? ` · ${e.horsPeriode} hors période` : ""}${e.relances ? ` · ${e.relances} relance(s)` : ""} · ${e.annees ? `années ${e.annees.join("-")} (${e.origine})` : "sans filtre d'années"}`;
@@ -190,7 +196,7 @@
     };
     const avancer = () => { resumer(essai); dire(`${essai.nom} : ${essai.trouves.length}/${nb} titres…`); };
 
-    if (!niveau.groupes) {
+    if (!niveau.groupes && !niveau.parGenres) {
       for (const p of r.titres) {
         if (stop || essai.trouves.length >= nb) break;
         const titre = String(p.title).replace(/"/g, ""), artiste = String(p.artist).replace(/"/g, "");
@@ -211,16 +217,90 @@
 
     const evidents = new Set(r.evidents.map(nomGroupe));
     essai.evidents = r.evidents;
+
+    if (niveau.parGenres) {
+      const evidentes = new Set(r.chansons.map(chanson));
+      essai.chansons = r.chansons;
+      const noel = r.mots.length > 0;
+      const genres = essai.listeGenres = r.genres;
+      const mots = essai.ambiance = noel ? ["christmas"] : r.ambiance;
+      if (!genres.length) throw new Error("Gemini n'a proposé aucun genre.");
+      const annees = de ? ` year:${de}-${fin}` : "";
+      const artistes = new Map(), reserves = [], maxConnus = Math.ceil(nb / 5);
+      let connus = 0;
+      const melanger = items => items.map(x => [Math.random(), x]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
+      // Un titre par artiste (deux en complément) ; peu de titres d'artistes évidents
+      const prendre = (t, origine, limite) => {
+        const noms = t.artists.map(a => nomGroupe(a.name)), connu = noms.some(n => evidents.has(n));
+        if (noms.some(n => (artistes.get(n) || 0) >= limite) || (connu && connus >= maxConnus)) return false;
+        const note = [origine, connu && "artiste connu", evidentes.has(chanson(t.name)) && "chanson évidente"].filter(Boolean).join(", ");
+        if (!ajouter(t, "", note)) return false;
+        noms.forEach(n => artistes.set(n, (artistes.get(n) || 0) + 1));
+        if (connu) connus++;
+        return true;
+      };
+      const chercherPuisPrendre = async (q, origine, max, offset = 0) => {
+        let items = await spotify(q, offset);
+        // Noël : le titre ou l'album doit le dire
+        if (noel) items = items.filter(x => r.mots.some(m => contient(x.name, m) || (x.album?.album_type !== "compilation" && contient(x.album?.name || "", m))));
+        let retenus = 0;
+        for (const t of melanger(items.filter(dansPeriode))) {
+          if (evidentes.has(chanson(t.name)) || retenus >= max || essai.trouves.length >= nb) reserves.push([t, origine]);
+          else if (prendre(t, origine, 1)) retenus++;
+          else reserves.push([t, origine]);
+        }
+        essai.requetes.push(`${q}${offset ? ` (à partir du ${offset + 1}e)` : ""} → ${items.length} résultats, ${retenus} retenus`);
+        avancer();
+        return items.length;
+      };
+
+      // 1. Genre + mot d'ambiance : le mot est un plus, pour la moitié de la liste au maximum
+      const paires = noel ? genres.map(g => [g, "christmas"]) : mots.map((m, i) => [genres[i % genres.length], m]);
+      const partMots = noel ? nb : Math.ceil(nb / 2), parMot = Math.max(1, Math.ceil(partMots / (paires.length || 1)));
+      for (const [g, m] of paires) {
+        if (stop || essai.trouves.length >= partMots) break;
+        await chercherPuisPrendre(`genre:"${g}" ${m}${annees}`, `${g} + ${m}`, Math.min(parMot, partMots - essai.trouves.length));
+      }
+      // 2. Genre seul, plus loin dans les résultats (hypothèse : titres moins connus)
+      if (!noel) {
+        // Position de lecture par genre ; -1 quand il n'y a plus rien à lire
+        const pos = genres.map(() => (3 + Math.floor(Math.random() * 12)) * 10), revenu = genres.map(() => false);
+        const tours = Math.ceil(nb / (genres.length * 5)) + 1;
+        for (let tour = 0; tour < tours; tour++) {
+          for (let i = 0; i < genres.length; i++) {
+            if (stop || essai.trouves.length >= nb) break;
+            if (pos[i] < 0) continue;
+            const q = `genre:"${genres[i]}"${annees}`, max = Math.ceil((nb - essai.trouves.length) / (genres.length - i));
+            let n = await chercherPuisPrendre(q, genres[i], max, pos[i]);
+            // Rien à cette profondeur : on repart du début
+            if (!n && pos[i] && !stop) { revenu[i] = true; pos[i] = 0; n = await chercherPuisPrendre(q, genres[i], max); }
+            if (n >= 10) pos[i] += 10;
+            else if (pos[i] && !revenu[i]) { revenu[i] = true; pos[i] = 0; }
+            else pos[i] = -1;
+          }
+        }
+      }
+      // 3. Complément : second titre d'un même artiste et chansons évidentes
+      for (const [t, origine] of [...reserves.filter(x => !evidentes.has(chanson(x[0].name))), ...reserves.filter(x => evidentes.has(chanson(x[0].name)))]) {
+        if (stop || essai.trouves.length >= nb) break;
+        prendre(t, origine, 2);
+      }
+      avancer();
+      return;
+    }
     const sujets = essai.mots = r.mots;
     // Une seule recherche par artiste, avec le mot le plus courant ; le filtre accepte tous les mots
     const evidentes = new Set(r.chansons.map(chanson));
     essai.chansons = r.chansons;
-    const secondes = [], standards = [];
+    const secondes = [], standards = [], vues = new Set();
     // Premier passage : une chanson non évidente par source. Puis une seconde, puis les évidentes en complément.
     for (const p of r.titres) {
       if (stop || essai.trouves.length >= nb) break;
       const artiste = String(p.artist).replace(/"/g, ""), album = String(p.album || "").replace(/"/g, "");
       const connu = p.known === true || p.known === "true";
+      const source = sujets.length ? nomGroupe(artiste) : `${nomGroupe(artiste)}|${court(album)}`;
+      if (vues.has(source)) continue;
+      vues.add(source);
       if (!connu && evidents.has(nomGroupe(artiste))) { essai.ecartes.push(artiste); avancer(); continue; }
       const eviter = new Set((Array.isArray(p.avoid) ? p.avoid : []).map(x => court(String(x))));
       const garder = items => items.filter(x => x.artists.some(a => nomGroupe(a.name) === nomGroupe(artiste)) && !eviter.has(court(x.name)));
@@ -250,9 +330,9 @@
         const rares = admis.filter(t => !evidentes.has(chanson(t.name)));
         const connues = admis.filter(t => evidentes.has(chanson(t.name)));
         const i = rares.findIndex(t => ajouter(t, p.reason, note));
-        const source = { pris: i >= 0 ? 1 : 0 };
-        if (i >= 0) secondes.push({ source, liste: rares.slice(i + 1), motif: p.reason, note });
-        if (connues.length) standards.push({ source, liste: connues, motif: p.reason, note: note ? `${note}, chanson évidente` : "chanson évidente", servi: i >= 0 });
+        const quota = { pris: i >= 0 ? 1 : 0 };
+        if (i >= 0) secondes.push({ quota, liste: rares.slice(i + 1), motif: p.reason, note });
+        if (connues.length) standards.push({ quota, liste: connues, motif: p.reason, note: note ? `${note}, chanson évidente` : "chanson évidente", servi: i >= 0 });
       }
       avancer();
     }
@@ -260,7 +340,7 @@
     standards.sort((x, y) => x.servi - y.servi);
     for (const x of [...secondes, ...standards]) {
       if (stop || essai.trouves.length >= nb) break;
-      if (x.source.pris < 2 && x.liste.some(t => ajouter(t, x.motif, x.note))) x.source.pris++;
+      if (x.quota.pris < 2 && x.liste.some(t => ajouter(t, x.motif, x.note))) x.quota.pris++;
       avancer();
     }
   }
@@ -288,20 +368,28 @@
       for (const rang of liste) {
         if (stop) break;
         const niveau = NIVEAUX[rang];
-        const essai = { cle: String(rang), rang, nom: niveau.nom, groupes: !!niveau.groupes, trouves: [], absents: [], ecartes: [], evidents: [], chansons: [], annees: null, origine: "", recherches: 0, verifies: 0, souples: 0, horsPeriode: 0 };
+        const essai = { cle: String(rang), rang, nom: niveau.nom, groupes: !!niveau.groupes, parGenres: !!niveau.parGenres, listeGenres: [], ambiance: [], requetes: [], trouves: [], absents: [], ecartes: [], evidents: [], chansons: [], annees: null, origine: "", recherches: 0, verifies: 0, souples: 0, horsPeriode: 0 };
         essais.set(essai.cle, essai); colonne(essai);
         dire(`${essai.nom} : Gemini compose…`);
         const demandes = niveau.groupes ? nb * 2 : Math.ceil(nb * 1.5);
-        const consigne = niveau.groupes
-          ? `{"yearMin":null,"yearMax":null,"motsSujet":["string"],"evidents":["string"],"titresEvidents":["string"],"sources":[{"artist":"string","known":false,"album":"string","avoid":["string"],"reason":"lien concret avec la demande, 12 mots maximum, en français"}]}
-D'abord, "motsSujet" : seulement si la demande porte sur un sujet précis (fête, saison, lieu), 2 à 6 mots que l'on trouve dans les titres de chansons ou d'albums sur ce sujet, le plus courant en premier (pour Noël : "christmas", "noël", "xmas", "santa"). Jamais un style musical, un mot d'ambiance ou un mot ambigu (pas "holiday"). Sinon [].
+        const consigne = niveau.parGenres
+          ? `{"yearMin":null,"yearMax":null,"fete":null,"genres":["string"],"ambiance":["string"],"evidents":["string"],"titresEvidents":["string"]}
+Tu ne proposes pas de playlist : tu traduis la demande en critères de recherche Spotify, en couvrant tous les éléments qu'elle évoque, même implicitement (lieu, décor, saison, styles, époque).
+"genres" : 3 à 5 genres musicaux tels que Spotify les nomme (en anglais, minuscules), les plus précis d'abord.
+"ambiance" : 4 à 6 mots anglais, un seul mot chacun, qui évoquent le décor et l'atmosphère et qu'on trouve dans des titres de chansons (pour « soirée d'hiver sous la pluie » : rain, night, cold, fire). Jamais un nom de genre ou d'artiste.
+"fete" : "noel" seulement si la demande porte sur Noël, sinon null.
+"evidents" : artistes qu'un auditeur occasionnel associe spontanément à la demande.
+"titresEvidents" : jusqu'à 60 chansons qu'un auditeur occasionnel associe spontanément à la demande, les plus célèbres d'abord, sans doublon : titre seul.`
+          : niveau.groupes
+          ? `{"yearMin":null,"yearMax":null,"fete":null,"evidents":["string"],"titresEvidents":["string"],"sources":[{"artist":"string","known":false,"album":"string","avoid":["string"],"reason":"lien concret avec la demande, 12 mots maximum, en français"}]}
+D'abord, "fete" : "noel" seulement si la demande porte sur Noël, sinon null. Un lieu, une saison, une scène, un style ou un autre sujet ne comptent pas.
 Puis liste dans "evidents" les artistes ou groupes qu'un auditeur occasionnel associe spontanément à la demande.
 Liste aussi dans "titresEvidents" jusqu'à 60 chansons qu'un auditeur occasionnel associe spontanément à la demande (standards, tubes et chants traditionnels), les plus célèbres d'abord, sans doublon : titre seul, sans artiste.
 Ensuite, propose ${demandes} sources différentes pour une playlist PROFONDEUR ABYSSES :
-- si "motsSujet" n'est pas vide : uniquement des artistes qui ont réellement enregistré sur ce sujet, album="" ;
+- si "fete" vaut "noel" : uniquement des artistes qui ont réellement enregistré des morceaux de Noël, album="" ;
 - sinon "album" est obligatoire : un album ou EP réellement sorti par cet artiste, au titre exact, en accord avec la demande ;
 - surtout des artistes réels mais peu connus, absents de "evidents" : known=false, avoid=[] ;
-- aussi des artistes connus, pour leurs titres peu connus : known=true, avoid = leurs titres à succès (et, sans "motsSujet", album = l'un de leurs albums, EP ou faces B les moins écoutés).
+- aussi des artistes connus, pour leurs titres peu connus : known=true, avoid = leurs titres à succès (et, si "fete" est null, album = l'un de leurs albums, EP ou faces B les moins écoutés).
 N'invente jamais un artiste ou un album : en cas de doute, ne le propose pas.`
           : `{"yearMin":null,"yearMax":null,"tracks":[{"title":"string","artist":"string","reason":"lien concret avec la demande, 12 mots maximum, en français"}]}
 Propose ${demandes} chansons réelles et différentes, présentes sur Spotify.
@@ -309,12 +397,12 @@ ${niveau.consigne}
 N'invente jamais un titre : en cas de doute, ne le propose pas, même si la liste est plus courte.`;
         const parts = [{ text: `Tu es un curateur musical. Réponds UNIQUEMENT en JSON valide :
 ${consigne}
-Chaque proposition respecte TOUS les critères de la demande (style, pays, époque, sujet) ; sinon ne la propose pas.
+Chaque proposition respecte TOUS les critères de la demande (style, pays, époque, sujet) ; sinon ne la propose pas. Un mot de la demande dans un titre ne suffit pas.
 yearMin, yearMax : des années uniquement si la demande évoque une époque, sinon null.${periode}
 Demande : ${theme || "(image uniquement)"}` }];
         if (image) parts.push({ inline_data: { mime_type: "image/jpeg", data: image } });
         try {
-          const r = await gemini(cle, parts, essai.nom, niveau.groupes ? "sources" : "tracks");
+          const r = await gemini(cle, parts, essai.nom, niveau.parGenres ? "genres" : niveau.groupes ? "sources" : "tracks");
           // Années saisies en priorité, sinon celles que Gemini tire du thème
           const [min, max] = r.annees;
           const valides = r.annees.every(x => Number.isInteger(x) && x >= 1900 && x <= 2030) && min <= max;
@@ -360,6 +448,7 @@ Demande : ${theme || "(image uniquement)"}` }];
       if (e.evidents.length) lignes.push("Groupes évidents selon Gemini : " + e.evidents.join(", "));
       if (e.chansons.length) lignes.push("Chansons évidentes selon Gemini : " + e.chansons.join(" ; "));
       for (const t of e.trouves) lignes.push(`- ${t.titre} — ${t.artiste} (${t.annee}) · album : ${t.album}${t.note ? ` [${t.note}]` : ""}${t.horsSujet ? " [hors sujet]" : ""}${t.connu ? " [connu]" : ""}`);
+      if (e.requetes.length) lignes.push("Requêtes :", ...e.requetes.map(q => "  " + q));
       if (e.ecartes.length) lignes.push("Écartés des « peu connus » : " + e.ecartes.join(" ; "));
       if (e.absents.length) lignes.push((e.groupes ? "Sources sans résultat : " : "Introuvables : ") + e.absents.join(" ; "));
     }
@@ -369,6 +458,7 @@ Demande : ${theme || "(image uniquement)"}` }];
   $("test").onclick = () => lancer([0, 1]);
   $("surface").onclick = () => lancer([0]);
   $("groupes").onclick = () => lancer([1]);
+  $("parGenres").onclick = () => lancer([2]);
   $("arreter").onclick = () => { stop = true; dire("Arrêt demandé…"); };
   $("copier").onclick = async () => {
     const texte = rapport();
