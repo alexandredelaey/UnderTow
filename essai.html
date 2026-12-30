@@ -57,7 +57,10 @@
   const $ = id => document.getElementById(id);
   const sansAccents = x => String(x).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
   const court = v => sansAccents(v.split(/ - | \(/)[0]).replace(/(\d)(st|nd|rd|th)\b/g, "$1").replace(/[^\p{L}\p{N}]/gu, "");
-  const nomGroupe = v => sansAccents(v).replace(/^the /, "").replace(/[^\p{L}\p{N}]/gu, "");
+  const FORMATION = / (trio|quartet|quintet|sextet|orchestra)$/i;
+  const nomGroupe = v => sansAccents(v).replace(/^the /, "").replace(FORMATION, "").replace(/[^\p{L}\p{N}]/gu, "");
+  // Mot entier, sans tenir compte des accents
+  const contient = (texte, m) => new RegExp(`(^|[^\\p{L}\\p{N}])${sansAccents(m).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}($|[^\\p{L}\\p{N}])`, "u").test(sansAccents(texte));
   const pause = ms => new Promise(r => setTimeout(r, ms));
   const el = (nom, texte, parent) => { const e = document.createElement(nom); if (texte) e.textContent = texte; if (parent) parent.appendChild(e); return e; };
   const dire = t => { $("etat").textContent = t; };
@@ -102,7 +105,8 @@
         if (!Array.isArray(data?.[champ])) throw new Error(`Gemini ${MODELE} : réponse sans liste exploitable.`);
         return { relances, duree: (Date.now() - debut) / 1000,
           titres: data[champ].filter(t => t?.artist && (t.title || champ === "sources")),
-          evidents: Array.isArray(data.evidents) ? data.evidents.map(String) : [], annees: [Number(data.yearMin), Number(data.yearMax)] };
+          evidents: Array.isArray(data.evidents) ? data.evidents.map(String) : [], annees: [Number(data.yearMin), Number(data.yearMax)],
+          mots: Array.isArray(data.motsSujet) ? data.motsSujet.map(x => String(x).replace(/"/g, "").trim()).filter(Boolean).slice(0, 6) : [] };
       }
       if (![500, 502, 503, 504].includes(res.status) || relances >= ATTENTES.length) throw new Error(`Gemini ${MODELE} : HTTP ${res.status} ${json?.error?.message || ""}`);
       for (let r = ATTENTES[relances]; r > 0 && !stop; r--) {
@@ -145,8 +149,9 @@
   }
 
   function resumer(e) {
+    const methode = e.mots?.length ? `mots du sujet : ${e.mots.join(", ")}` : "méthode par albums";
     const detail = e.groupes
-      ? `${e.proposes} sources proposées · ${e.recherches} recherches · ${e.trouves.length} titres · ${e.absents.length} sources sans résultat · ${e.ecartes.length} évidentes écartées`
+      ? `${methode} · ${e.proposes} sources proposées · ${e.recherches} recherches · ${e.trouves.length} titres · ${e.absents.length} sources sans résultat · ${e.ecartes.length} évidentes écartées`
       : `${e.proposes} proposés · ${e.verifies} vérifiés · ${e.recherches} recherches · ${e.trouves.length} trouvés (dont ${e.souples} à la 2e recherche) · ${e.absents.length} introuvables`;
     e.resume.textContent = `Gemini ${e.duree.toFixed(1)} s · ${detail}${e.horsPeriode ? ` · ${e.horsPeriode} hors période` : ""}${e.relances ? ` · ${e.relances} relance(s)` : ""} · ${e.annees ? `années ${e.annees.join("-")} (${e.origine})` : "sans filtre d'années"}`;
   }
@@ -155,6 +160,7 @@
     const li = el("li", "", essai.liste);
     const lien = el("a", `${t.titre} — ${t.artiste} (${t.annee})`, li);
     lien.href = t.url; lien.target = "_blank"; lien.rel = "noopener";
+    el("small", `Album : ${t.album}`, li);
     el("small", t.motif, li);
     const juge = el("div", "", li);
     juge.className = "juge";
@@ -176,7 +182,7 @@
       const cleTitre = court(t.name); // une seule version d'un même morceau
       if (vus.has(cleTitre)) return false;
       vus.add(cleTitre);
-      const garde = { titre: t.name, artiste: t.artists.map(a => a.name).join(", "), annee: annee(t) || "?", note, motif: String(motif || ""), url: `https://open.spotify.com/track/${encodeURIComponent(t.id)}` };
+      const garde = { titre: t.name, artiste: t.artists.map(a => a.name).join(", "), annee: annee(t) || "?", album: t.album?.name || "", note, motif: String(motif || ""), url: `https://open.spotify.com/track/${encodeURIComponent(t.id)}` };
       essai.trouves.push(garde); afficher(essai, garde);
       return true;
     };
@@ -203,6 +209,9 @@
 
     const evidents = new Set(r.evidents.map(nomGroupe));
     essai.evidents = r.evidents;
+    const sujets = essai.mots = r.mots;
+    // Deux mots au plus par artiste, pour limiter les appels
+    const recherches = [...new Map(sujets.map(m => [sansAccents(m), m])).values()].slice(0, 2);
     const reserves = [];
     // Premier passage : un titre par source. Second passage : un second titre si la liste est courte.
     for (const p of r.titres) {
@@ -212,17 +221,32 @@
       if (!connu && evidents.has(nomGroupe(artiste))) { essai.ecartes.push(artiste); avancer(); continue; }
       const eviter = new Set((Array.isArray(p.avoid) ? p.avoid : []).map(x => court(String(x))));
       const garder = items => items.filter(x => x.artists.some(a => nomGroupe(a.name) === nomGroupe(artiste)) && !eviter.has(court(x.name)));
-      const base = `artist:"${artiste}"`;
+      const racine = artiste.replace(FORMATION, "");
+      const base = `artist:"${racine === artiste ? artiste : racine.replace(/^the /i, "")}"`;
       const memeAlbum = x => { const a = court(x.album?.name || ""), b = court(album); return !!a && !!b && (a.includes(b) || b.includes(a)); };
-      // Seul l'album cité fournit des titres : il porte le thème et écarte les homonymes
-      const surAlbum = album ? garder(await spotify(`${base} album:"${album}"`)).filter(memeAlbum) : [];
-      const admis = surAlbum.filter(dansPeriode).sort(() => Math.random() - .5);
+      let trouves = [], admis = [];
+      if (sujets.length) {
+        // Le morceau ou son album doit parler du sujet ; les compilations ne comptent que par le titre
+        const parle = texte => sujets.some(m => contient(texte, m));
+        const surSujet = x => parle(x.name) || (x.album?.album_type !== "compilation" && parle(x.album?.name || ""));
+        for (const m of recherches) {
+          if (stop) break;
+          trouves = garder(await spotify(`${base} ${m}`)).filter(surSujet);
+          admis = trouves.filter(dansPeriode);
+          if (admis.length) break;
+        }
+      } else if (album) {
+        // Seul l'album cité fournit des titres : il porte le thème et écarte les homonymes
+        trouves = garder(await spotify(`${base} album:"${album}"`)).filter(memeAlbum);
+        admis = trouves.filter(dansPeriode);
+      }
+      admis.sort(() => Math.random() - .5);
       const note = connu ? "artiste connu" : "";
       if (!admis.length) {
-        const horsPeriode = surAlbum.length > 0;
+        const horsPeriode = trouves.length > 0;
         if (horsPeriode) essai.horsPeriode++;
-        const cause = horsPeriode ? `édition de ${annee(surAlbum[0]) || "?"}, hors période` : album ? "album introuvable" : "aucun album cité";
-        essai.absents.push(`${artiste}${album ? ` (${album})` : ""} [${cause}]`);
+        const cause = horsPeriode ? `édition de ${annee(trouves[0]) || "?"}, hors période` : sujets.length ? "rien sur le sujet" : album ? "album introuvable" : "aucun album cité";
+        essai.absents.push(`${artiste}${!sujets.length && album ? ` (${album})` : ""} [${cause}]`);
       } else {
         const i = admis.findIndex(t => ajouter(t, p.reason, note));
         if (i >= 0) reserves.push({ reste: admis.slice(i + 1), motif: p.reason, note });
@@ -264,12 +288,14 @@
         dire(`${essai.nom} : Gemini compose…`);
         const demandes = niveau.groupes ? nb * 2 : Math.ceil(nb * 1.5);
         const consigne = niveau.groupes
-          ? `{"yearMin":null,"yearMax":null,"evidents":["string"],"sources":[{"artist":"string","known":false,"album":"string","avoid":["string"],"reason":"lien concret avec la demande, 12 mots maximum, en français"}]}
-D'abord, liste dans "evidents" les artistes ou groupes qu'un auditeur occasionnel associe spontanément à la demande.
+          ? `{"yearMin":null,"yearMax":null,"motsSujet":["string"],"evidents":["string"],"sources":[{"artist":"string","known":false,"album":"string","avoid":["string"],"reason":"lien concret avec la demande, 12 mots maximum, en français"}]}
+D'abord, "motsSujet" : seulement si la demande porte sur un sujet précis (fête, saison, lieu), 2 à 6 mots que l'on trouve dans les titres de chansons ou d'albums sur ce sujet, le plus courant en premier (pour Noël : "christmas", "noël", "xmas", "santa"). Jamais un style musical, un mot d'ambiance ou un mot ambigu (pas "holiday"). Sinon [].
+Puis liste dans "evidents" les artistes ou groupes qu'un auditeur occasionnel associe spontanément à la demande.
 Ensuite, propose ${demandes} sources différentes pour une playlist PROFONDEUR ABYSSES :
-- "album" est obligatoire : un album ou EP réellement sorti par cet artiste, au titre exact, en accord avec la demande (si elle porte sur une fête, une saison ou un lieu, l'album lui-même doit porter sur ce sujet) ;
+- si "motsSujet" n'est pas vide : uniquement des artistes qui ont réellement enregistré sur ce sujet, album="" ;
+- sinon "album" est obligatoire : un album ou EP réellement sorti par cet artiste, au titre exact, en accord avec la demande ;
 - surtout des artistes réels mais peu connus, absents de "evidents" : known=false, avoid=[] ;
-- aussi des artistes connus, pour leurs titres peu connus : known=true, album = l'un de leurs albums, EP ou compilations de faces B les moins écoutés, avoid = leurs titres à succès.
+- aussi des artistes connus, pour leurs titres peu connus : known=true, avoid = leurs titres à succès (et, sans "motsSujet", album = l'un de leurs albums, EP ou faces B les moins écoutés).
 N'invente jamais un artiste ou un album : en cas de doute, ne le propose pas.`
           : `{"yearMin":null,"yearMax":null,"tracks":[{"title":"string","artist":"string","reason":"lien concret avec la demande, 12 mots maximum, en français"}]}
 Propose ${demandes} chansons réelles et différentes, présentes sur Spotify.
@@ -323,7 +349,7 @@ Demande : ${theme || "(image uniquement)"}` }];
       lignes.push(e.resume.textContent, ...(e.erreur ? [`Interrompu : ${e.erreur}`] : []),
         `Hors sujet : ${e.trouves.filter(t => t.horsSujet).length} · Connus : ${e.trouves.filter(t => t.connu).length}`);
       if (e.evidents.length) lignes.push("Groupes évidents selon Gemini : " + e.evidents.join(", "));
-      for (const t of e.trouves) lignes.push(`- ${t.titre} — ${t.artiste} (${t.annee})${t.note ? ` [${t.note}]` : ""}${t.horsSujet ? " [hors sujet]" : ""}${t.connu ? " [connu]" : ""}`);
+      for (const t of e.trouves) lignes.push(`- ${t.titre} — ${t.artiste} (${t.annee}) · album : ${t.album}${t.note ? ` [${t.note}]` : ""}${t.horsSujet ? " [hors sujet]" : ""}${t.connu ? " [connu]" : ""}`);
       if (e.ecartes.length) lignes.push("Écartés des « peu connus » : " + e.ecartes.join(" ; "));
       if (e.absents.length) lignes.push((e.groupes ? "Sources sans résultat : " : "Introuvables : ") + e.absents.join(" ; "));
     }
