@@ -26,7 +26,7 @@
 <main>
   <h1>Essai : Gemini compose, Spotify vérifie</h1>
   <div class="panel">
-    <p>Un même thème en surface et en profondeur, avec deux méthodes pour les abysses. Rien n'est créé ni modifié dans ton compte Spotify. Cette page lit la clé Gemini et la connexion Spotify d'UnderTow ; elle n'en contient aucune.</p>
+    <p>Un même thème, pour comparer deux modèles Gemini et deux méthodes en profondeur. Rien n'est créé ni modifié dans ton compte Spotify. Cette page lit la clé Gemini et la connexion Spotify d'UnderTow ; elle n'en contient aucune.</p>
     <label for="theme">Thème, ambiance ou sujet</label>
     <textarea id="theme" rows="2" placeholder="ex. : jazz de Noël au coin du feu"></textarea>
     <label for="image">Image (facultative)</label>
@@ -34,12 +34,15 @@
     <label for="de">Années de sortie (facultatif)</label>
     <input type="number" id="de" placeholder="de" min="1900" max="2030"> <input type="number" id="a" placeholder="à" min="1900" max="2030">
     <label for="nb">Titres par playlist</label>
-    <select id="nb"><option>10</option><option selected>30</option><option>100</option></select>
+    <select id="nb"><option selected>10</option><option>30</option><option>100</option></select>
+    <label for="modele">Modèle Gemini (pour les essais lancés un par un)</label>
+    <select id="modele"><option value="gemini-3.5-flash-lite">3.5 Flash-Lite</option><option value="gemini-3.8-flash">3.8 Flash</option></select>
+    <small>Test A · B · C : A = groupes avec Flash-Lite, B = groupes avec 3.8 Flash, C = titres avec 3.8 Flash.</small>
     <div>
-      <button id="lancer">Lancer les trois</button>
+      <button id="test">Test A · B · C</button>
       <button id="surface">Surface</button>
-      <button id="abysses">Abysses par titres</button>
       <button id="groupes">Abysses par groupes</button>
+      <button id="abysses">Abysses par titres</button>
       <button id="arreter" disabled>Arrêter</button>
       <button id="copier" disabled>Copier le rapport</button>
     </div>
@@ -50,7 +53,9 @@
 </main>
 <script>
 (() => {
-  const MODELES = ["gemini-3.5-flash-lite", "gemini-flash-latest"];
+  const MODELES = { "gemini-3.5-flash-lite": "3.5 Flash-Lite", "gemini-3.8-flash": "3.8 Flash" };
+  // Plan de test : [lettre, rang du niveau, modèle]
+  const PLAN = [["A", 2, "gemini-3.5-flash-lite"], ["B", 2, "gemini-3.8-flash"], ["C", 1, "gemini-3.8-flash"]];
   const NIVEAUX = [
     { nom: "Surface", consigne: "PROFONDEUR SURFACE : propose les titres les plus connus et les plus évidents sur cette demande, ceux qu'un auditeur occasionnel reconnaîtrait." },
     { nom: "Abysses", consigne: "PROFONDEUR ABYSSES : écarte tout titre qu'un auditeur occasionnel reconnaîtrait. Cherche des titres peu connus (faces B, morceaux d'albums peu diffusés, artistes confidentiels), toujours clairement alignés avec la demande." },
@@ -63,9 +68,11 @@
   const pause = ms => new Promise(r => setTimeout(r, ms));
   const el = (nom, texte, parent) => { const e = document.createElement(nom); if (texte) e.textContent = texte; if (parent) parent.appendChild(e); return e; };
   const dire = t => { $("etat").textContent = t; };
-  let essais = [], stop = false, sujet = "";
+  const essais = new Map(); // un essai par couple niveau et modèle
+  let stop = false, sujet = "";
   const ATTENTES = [5, 15, 30, 60];
-  const BOUTONS = ["lancer", "surface", "abysses", "groupes"];
+  const BOUTONS = ["test", "surface", "groupes", "abysses"];
+  const fatale = message => Object.assign(new Error(message), { fatale: true });
 
   function lireImage(fichier) {
     return new Promise((ok, ko) => {
@@ -82,63 +89,62 @@
     });
   }
 
-  async function gemini(cle, parts, nom, champ) {
+  async function gemini(cle, modele, parts, nom, champ) {
     let relances = 0;
-    for (const modele of MODELES) {
-      for (;;) {
-        const debut = Date.now(), ctrl = new AbortController(), minuteur = setTimeout(() => ctrl.abort(), 180000);
-        let res, json;
-        try {
-          res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${modele}:generateContent?key=${encodeURIComponent(cle)}`,
-            { method: "POST", headers: { "Content-Type": "application/json" }, signal: ctrl.signal, body: JSON.stringify({ contents: [{ parts }], generationConfig: { responseMimeType: "application/json" } }) });
-          json = await res.json().catch(() => null);
-        } catch (e) {
-          throw new Error(`Gemini ${modele} : ${e.name === "AbortError" ? "pas de réponse après 180 s" : e.message}`);
-        } finally { clearTimeout(minuteur); }
-        if (res.ok && json) {
-          const texte = json.candidates?.[0]?.content?.parts?.[0]?.text || "";
-          const titres = JSON.parse(texte.replace(/```json|```/gi, "").trim())[champ];
-          if (!Array.isArray(titres)) throw new Error("Gemini : réponse sans liste exploitable.");
-          return { modele, relances, duree: (Date.now() - debut) / 1000, titres: titres.filter(t => t?.artist && (t.title || champ === "sources")) };
-        }
-        const erreur = `Gemini ${modele} : HTTP ${res.status} ${json?.error?.message || ""}`;
-        // Modèle inconnu : on passe au suivant
-        if (res.status === 404 && modele !== MODELES[MODELES.length - 1]) break;
-        if (![500, 502, 503, 504].includes(res.status) || relances >= ATTENTES.length) throw new Error(erreur);
-        // Service surchargé : on attend puis on relance le même modèle
-        for (let r = ATTENTES[relances]; r > 0 && !stop; r--) {
-          dire(`${nom} : Gemini surchargé (HTTP ${res.status}), relance ${relances + 1}/${ATTENTES.length} dans ${r} s…`);
-          await pause(1000);
-        }
-        if (stop) throw new Error("Essai arrêté.");
-        relances++; dire(`${nom} : Gemini compose…`);
+    for (;;) {
+      const debut = Date.now(), ctrl = new AbortController(), minuteur = setTimeout(() => ctrl.abort(), 180000);
+      let res, json;
+      try {
+        res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${modele}:generateContent?key=${encodeURIComponent(cle)}`,
+          { method: "POST", headers: { "Content-Type": "application/json" }, signal: ctrl.signal, body: JSON.stringify({ contents: [{ parts }], generationConfig: { responseMimeType: "application/json" } }) });
+        json = await res.json().catch(() => null);
+      } catch (e) {
+        throw new Error(`Gemini ${modele} : ${e.name === "AbortError" ? "pas de réponse après 180 s" : e.message}`);
+      } finally { clearTimeout(minuteur); }
+      if (res.ok && json) {
+        const texte = (json.candidates?.[0]?.content?.parts || []).filter(p => !p.thought).map(p => p.text || "").join("");
+        let data;
+        try { data = JSON.parse(texte.replace(/```json|```/gi, "").trim()); }
+        catch { throw new Error(`Gemini ${modele} : réponse illisible ou incomplète.`); }
+        if (!Array.isArray(data?.[champ])) throw new Error(`Gemini ${modele} : réponse sans liste exploitable.`);
+        return { relances, duree: (Date.now() - debut) / 1000,
+          titres: data[champ].filter(t => t?.artist && (t.title || champ === "sources")),
+          evidents: Array.isArray(data.evidents) ? data.evidents.map(String) : [] };
       }
+      // Pas de repli sur un autre modèle : il fausserait la comparaison
+      if (![500, 502, 503, 504].includes(res.status) || relances >= ATTENTES.length) throw new Error(`Gemini ${modele} : HTTP ${res.status} ${json?.error?.message || ""}`);
+      for (let r = ATTENTES[relances]; r > 0 && !stop; r--) {
+        dire(`${nom} : Gemini surchargé (HTTP ${res.status}), relance ${relances + 1}/${ATTENTES.length} dans ${r} s…`);
+        await pause(1000);
+      }
+      if (stop) throw new Error("Essai arrêté.");
+      relances++; dire(`${nom} : Gemini compose…`);
     }
   }
 
-  async function chercher(jeton, q, reprise = 0) {
-    const res = await fetch(`https://api.spotify.com/v1/search?type=track&limit=10&q=${encodeURIComponent(q)}`, { headers: { Authorization: `Bearer ${jeton}` } });
-    if (res.status === 401) throw new Error("Session Spotify expirée : reconnecte-toi dans UnderTow, puis reviens sur cette page dans le même onglet.");
+  async function chercher(jeton, q, offset = 0, reprise = 0) {
+    const res = await fetch(`https://api.spotify.com/v1/search?type=track&limit=10&offset=${offset}&q=${encodeURIComponent(q)}`, { headers: { Authorization: `Bearer ${jeton}` } });
+    if (res.status === 401) throw fatale("Session Spotify expirée : reconnecte-toi dans UnderTow, puis reviens sur cette page dans le même onglet.");
     if (res.status === 429) {
       const corps = await res.text().catch(() => ""), attente = parseInt(res.headers.get("Retry-After") || "", 10);
       if (corps.includes("QUOTA_EXCEEDED")) {
         localStorage.setItem("ul_quota_until", String(Date.now() + (attente > 0 ? attente : 3600) * 1000));
-        throw new Error("Quota Spotify atteint : essai arrêté.");
+        throw fatale("Quota Spotify atteint : essai arrêté.");
       }
-      if (reprise >= 2) throw new Error("Spotify limite le débit : essai arrêté.");
+      if (reprise >= 2) throw fatale("Spotify limite le débit : essai arrêté.");
       await pause(Math.min(attente || 2, 10) * 1000);
-      return chercher(jeton, q, reprise + 1);
+      return chercher(jeton, q, offset, reprise + 1);
     }
     if (!res.ok) throw new Error(`Recherche Spotify : HTTP ${res.status}`);
     return (await res.json()).tracks?.items || [];
   }
 
-  function colonne(essai, rang) {
-    // Une colonne par niveau : la relance remplace la sienne sans toucher à l'autre
-    let boite = $("col" + rang);
+  function colonne(essai) {
+    // Une colonne par essai : une relance remplace la sienne sans toucher aux autres
+    let boite = $("col-" + essai.cle);
     if (!boite) {
       boite = el("section", "", $("resultats"));
-      boite.id = "col" + rang; boite.className = "panel"; boite.style.order = rang;
+      boite.id = "col-" + essai.cle; boite.className = "panel";
     }
     boite.textContent = "";
     el("h2", essai.nom, boite);
@@ -148,9 +154,9 @@
 
   function resumer(e) {
     const detail = e.groupes
-      ? `${e.proposes} sources proposées · ${e.recherches} recherches · ${e.trouves.length} titres · ${e.absents.length} sources sans résultat`
+      ? `${e.proposes} sources proposées · ${e.recherches} recherches · ${e.trouves.length} titres · ${e.absents.length} sources sans résultat · ${e.ecartes.length} évidentes écartées`
       : `${e.proposes} proposés · ${e.verifies} vérifiés · ${e.recherches} recherches · ${e.trouves.length} trouvés (dont ${e.souples} à la 2e recherche) · ${e.absents.length} introuvables`;
-    e.resume.textContent = `Gemini ${e.duree.toFixed(1)} s (${e.modele}) · ${detail}${e.horsPeriode ? ` · ${e.horsPeriode} hors période` : ""}${e.relances ? ` · ${e.relances} relance(s)` : ""}`;
+    e.resume.textContent = `Gemini ${e.duree.toFixed(1)} s · ${detail}${e.horsPeriode ? ` · ${e.horsPeriode} hors période` : ""}${e.relances ? ` · ${e.relances} relance(s)` : ""}`;
   }
 
   function afficher(essai, t) {
@@ -168,7 +174,82 @@
     }
   }
 
-  async function lancer(rangs) {
+  async function jouer(essai, niveau, r, ctx) {
+    const { jeton, nb, de, fin, filtre } = ctx;
+    const vus = new Set();
+    const annee = x => +String(x.album?.release_date || "").slice(0, 4) || 0;
+    const dansPeriode = x => !de || (annee(x) >= de && annee(x) <= fin);
+    const spotify = async (q, offset) => { essai.recherches++; const items = await chercher(jeton, q, offset); await pause(100); return items; };
+    const ajouter = (t, motif, note) => {
+      const cleTitre = court(t.name) + "|" + nomGroupe(t.artists[0].name);
+      if (vus.has(cleTitre)) return false;
+      vus.add(cleTitre);
+      const garde = { titre: t.name, artiste: t.artists.map(a => a.name).join(", "), annee: annee(t) || "?", note, motif: String(motif || ""), url: `https://open.spotify.com/track/${encodeURIComponent(t.id)}` };
+      essai.trouves.push(garde); afficher(essai, garde);
+      return true;
+    };
+    const avancer = () => { resumer(essai); dire(`${essai.nom} : ${essai.trouves.length}/${nb} titres…`); };
+
+    if (!niveau.groupes) {
+      for (const p of r.titres) {
+        if (stop || essai.trouves.length >= nb) break;
+        const titre = String(p.title).replace(/"/g, ""), artiste = String(p.artist).replace(/"/g, "");
+        const attendu = sansAccents(artiste.split(/,|&| feat/i)[0].trim());
+        const bon = x => x.artists.some(a => sansAccents(a.name).includes(attendu)) && court(x.name) === court(titre);
+        essai.verifies++;
+        let trouves = (await spotify(`track:"${titre}" artist:"${artiste}"`)).filter(bon), souple = false;
+        // Recherche souple, sans champs, pour mesurer les faux « introuvables »
+        if (!trouves.length && !stop) { trouves = (await spotify(`${titre} ${artiste}`)).filter(bon); souple = trouves.length > 0; }
+        const t = trouves.find(dansPeriode);
+        if (!trouves.length) essai.absents.push(`${titre} — ${artiste}`);
+        else if (!t) essai.horsPeriode++;
+        else if (ajouter(t, p.reason, souple ? "2e recherche" : "") && souple) essai.souples++;
+        avancer();
+      }
+      return;
+    }
+
+    const evidents = new Set(r.evidents.map(nomGroupe));
+    essai.evidents = r.evidents;
+    const reserves = [];
+    // Premier passage : un titre par source. Second passage : un second titre si la liste est courte.
+    for (const p of r.titres) {
+      if (stop || essai.trouves.length >= nb) break;
+      const artiste = String(p.artist).replace(/"/g, ""), album = String(p.album || "").replace(/"/g, "");
+      const connu = p.known === true || p.known === "true";
+      if (!connu && evidents.has(nomGroupe(artiste))) { essai.ecartes.push(artiste); avancer(); continue; }
+      const eviter = new Set((Array.isArray(p.avoid) ? p.avoid : []).map(x => court(String(x))));
+      const garder = items => items.filter(x => x.artists.some(a => nomGroupe(a.name) === nomGroupe(artiste)) && !eviter.has(court(x.name)));
+      const base = `artist:"${artiste}"`;
+      let items = [], via = "";
+      if (!connu) items = garder(await spotify(base + filtre));
+      else {
+        if (album) { items = garder(await spotify(`${base} album:"${album}"${filtre}`)); via = "album"; }
+        if (!items.length && !stop) {
+          // Groupe connu : on saute les premiers résultats, supposés les plus écoutés
+          const saut = 20 + 10 * Math.floor(Math.random() * 3);
+          items = garder(await spotify(base + filtre, saut)); via = `après les ${saut} premiers résultats`;
+          if (!items.length && !stop) { items = garder(await spotify(base + filtre)); via = "premiers résultats"; }
+        }
+      }
+      const admis = items.filter(dansPeriode).sort(() => Math.random() - .5);
+      essai.horsPeriode += items.length - admis.length;
+      const note = connu ? `artiste connu, ${via}` : "";
+      if (!admis.length) essai.absents.push(album ? `${artiste} (${album})` : artiste);
+      else {
+        const i = admis.findIndex(t => ajouter(t, p.reason, note));
+        if (i >= 0) reserves.push({ reste: admis.slice(i + 1), motif: p.reason, note });
+      }
+      avancer();
+    }
+    for (const x of reserves) {
+      if (stop || essai.trouves.length >= nb) break;
+      x.reste.some(t => ajouter(t, x.motif, x.note));
+      avancer();
+    }
+  }
+
+  async function lancer(liste) {
     const theme = $("theme").value.trim(), fichier = $("image").files[0], nb = +$("nb").value;
     const cle = localStorage.getItem("gemini_api_key"), jeton = sessionStorage.getItem("sp_access_token");
     const de = +$("de").value || 0, fin = +$("a").value || 0;
@@ -179,26 +260,30 @@
     if (+localStorage.getItem("ul_quota_until") > Date.now()) return dire("Quota Spotify encore bloqué : réessaie plus tard.");
 
     stop = false;
-    // Thème, image ou taille modifiés : les anciens résultats ne sont plus comparables
+    // Thème, image, taille ou années modifiés : les anciens résultats ne sont plus comparables
     const nouveau = JSON.stringify([theme, fichier && [fichier.name, fichier.size], nb, de, fin]);
-    if (nouveau !== sujet || rangs.length === NIVEAUX.length) { essais = []; $("resultats").textContent = ""; sujet = nouveau; }
+    if (nouveau !== sujet) { essais.clear(); $("resultats").textContent = ""; sujet = nouveau; }
     $("rapport").hidden = true;
     BOUTONS.forEach(b => { $(b).disabled = true; }); $("arreter").disabled = false; $("copier").disabled = true;
+    let echecs = 0;
     try {
       const image = fichier ? await lireImage(fichier) : null;
       const periode = de ? `\nSeuls les titres sortis entre ${de} et ${fin} sont admis.` : "";
-      const filtre = de ? ` year:${de}-${fin}` : "";
-      for (const rang of rangs) {
-        const niveau = NIVEAUX[rang];
+      const ctx = { jeton, nb, de, fin, filtre: de ? ` year:${de}-${fin}` : "" };
+      for (const [rang, modele] of liste) {
         if (stop) break;
-        const essai = { nom: niveau.nom, groupes: !!niveau.groupes, trouves: [], absents: [], recherches: 0, verifies: 0, souples: 0, horsPeriode: 0 };
-        essais[rang] = essai; colonne(essai, rang);
-        dire(`${niveau.nom} : Gemini compose…`);
+        const niveau = NIVEAUX[rang];
+        const lettre = PLAN.find(x => x[1] === rang && x[2] === modele)?.[0];
+        const essai = { cle: `${rang}-${modele}`, rang, nom: `${lettre ? lettre + " · " : ""}${niveau.nom} · ${MODELES[modele]}`,
+          groupes: !!niveau.groupes, trouves: [], absents: [], ecartes: [], evidents: [], recherches: 0, verifies: 0, souples: 0, horsPeriode: 0 };
+        essais.set(essai.cle, essai); colonne(essai);
+        dire(`${essai.nom} : Gemini compose…`);
         const demandes = niveau.groupes ? Math.ceil(nb * .8) : Math.ceil(nb * 1.5);
         const consigne = niveau.groupes
-          ? `{"sources":[{"artist":"string","known":false,"album":"string","avoid":["string"],"reason":"lien concret avec la demande, 12 mots maximum, en français"}]}
-Propose ${demandes} sources différentes pour une playlist PROFONDEUR ABYSSES, clairement alignées avec la demande :
-- surtout des artistes ou groupes réels mais peu connus : known=false, album="", avoid=[] ;
+          ? `{"evidents":["string"],"sources":[{"artist":"string","known":false,"album":"string","avoid":["string"],"reason":"lien concret avec la demande, 12 mots maximum, en français"}]}
+D'abord, liste dans "evidents" les artistes ou groupes qu'un auditeur occasionnel associe spontanément à la demande.
+Ensuite, propose ${demandes} sources différentes pour une playlist PROFONDEUR ABYSSES, clairement alignées avec la demande :
+- surtout des artistes ou groupes réels mais peu connus, absents de "evidents" : known=false, album="", avoid=[] ;
 - aussi des artistes connus, pour leurs titres peu connus : known=true, album = un de leurs albums, EP ou compilations de faces B les moins écoutés, avoid = les titres à succès de cet artiste.
 N'invente jamais un artiste ou un album : en cas de doute, ne le propose pas.`
           : `{"tracks":[{"title":"string","artist":"string","reason":"lien concret avec la demande, 12 mots maximum, en français"}]}
@@ -209,98 +294,53 @@ N'invente jamais un titre : en cas de doute, ne le propose pas, même si la list
 ${consigne}${periode}
 Demande : ${theme || "(image uniquement)"}` }];
         if (image) parts.push({ inline_data: { mime_type: "image/jpeg", data: image } });
-        const r = await gemini(cle, parts, niveau.nom, niveau.groupes ? "sources" : "tracks");
-        essai.relances = r.relances; essai.modele = r.modele; essai.duree = r.duree; essai.proposes = r.titres.length;
-        resumer(essai);
-
-        const vus = new Set();
-        const annee = x => +String(x.album?.release_date || "").slice(0, 4) || 0;
-        const dansPeriode = x => !de || (annee(x) >= de && annee(x) <= fin);
-        const spotify = async q => { essai.recherches++; const items = await chercher(jeton, q); await pause(100); return items; };
-        const ajouter = (t, motif, note) => {
-          const cleTitre = court(t.name) + "|" + nomGroupe(t.artists[0].name);
-          if (vus.has(cleTitre)) return false;
-          vus.add(cleTitre);
-          const garde = { titre: t.name, artiste: t.artists.map(a => a.name).join(", "), annee: annee(t) || "?", note, motif: String(motif || ""), url: `https://open.spotify.com/track/${encodeURIComponent(t.id)}` };
-          essai.trouves.push(garde); afficher(essai, garde);
-          return true;
-        };
-        const avancer = () => { resumer(essai); dire(`${niveau.nom} : ${essai.trouves.length}/${nb} titres…`); };
-
-        if (!niveau.groupes) {
-          for (const p of r.titres) {
-            if (stop || essai.trouves.length >= nb) break;
-            const titre = String(p.title).replace(/"/g, ""), artiste = String(p.artist).replace(/"/g, "");
-            const attendu = sansAccents(artiste.split(/,|&| feat/i)[0].trim());
-            const bon = x => x.artists.some(a => sansAccents(a.name).includes(attendu)) && court(x.name) === court(titre);
-            essai.verifies++;
-            let trouves = (await spotify(`track:"${titre}" artist:"${artiste}"`)).filter(bon), souple = false;
-            // Recherche souple, sans champs, pour mesurer les faux « introuvables »
-            if (!trouves.length && !stop) { trouves = (await spotify(`${titre} ${artiste}`)).filter(bon); souple = trouves.length > 0; }
-            const t = trouves.find(dansPeriode);
-            if (!trouves.length) essai.absents.push(`${titre} — ${artiste}`);
-            else if (!t) essai.horsPeriode++;
-            else if (ajouter(t, p.reason, souple ? "2e recherche" : "") && souple) essai.souples++;
-            avancer();
-          }
-        } else {
-          const reserves = [];
-          // Premier passage : un titre par source. Second passage : un second titre si la liste est courte.
-          for (const p of r.titres) {
-            if (stop || essai.trouves.length >= nb) break;
-            const artiste = String(p.artist).replace(/"/g, ""), album = String(p.album || "").replace(/"/g, "");
-            const eviter = new Set((Array.isArray(p.avoid) ? p.avoid : []).map(x => court(String(x))));
-            const garder = items => items.filter(x => x.artists.some(a => nomGroupe(a.name) === nomGroupe(artiste)) && !eviter.has(court(x.name)));
-            let items = garder(await spotify(`artist:"${artiste}"${p.known && album ? ` album:"${album}"` : ""}${filtre}`));
-            // Album introuvable pour un artiste connu : on élargit à l'artiste, succès exclus
-            if (!items.length && p.known && album && !stop) items = garder(await spotify(`artist:"${artiste}"${filtre}`));
-            const admis = items.filter(dansPeriode).sort(() => Math.random() - .5);
-            essai.horsPeriode += items.length - admis.length;
-            const note = p.known ? "artiste connu" : "";
-            if (!admis.length) essai.absents.push(album ? `${artiste} (${album})` : artiste);
-            else {
-              const i = admis.findIndex(t => ajouter(t, p.reason, note));
-              if (i >= 0) reserves.push({ reste: admis.slice(i + 1), motif: p.reason, note });
-            }
-            avancer();
-          }
-          for (const x of reserves) {
-            if (stop || essai.trouves.length >= nb) break;
-            x.reste.some(t => ajouter(t, x.motif, x.note));
-            avancer();
-          }
+        try {
+          const r = await gemini(cle, modele, parts, essai.nom, niveau.groupes ? "sources" : "tracks");
+          essai.relances = r.relances; essai.duree = r.duree; essai.proposes = r.titres.length;
+          resumer(essai);
+          await jouer(essai, niveau, r, ctx);
+        } catch (e) {
+          // Un essai en échec n'empêche pas les suivants, sauf si Spotify ne répond plus
+          echecs++;
+          essai.erreur = e.message;
+          if (essai.duree === undefined) essai.resume.textContent = `Échec : ${e.message}`;
+          else el("small", `Interrompu : ${e.message}`, essai.resume.parentNode);
+          if (e.fatale) throw e;
+          dire(e.message);
         }
       }
-      dire(stop ? "Essai arrêté." : "Terminé. Écoute, coche, puis copie le rapport.");
+      dire(stop ? "Essai arrêté." : echecs ? "Terminé avec au moins un échec : voir les colonnes." : "Terminé. Écoute, coche, puis copie le rapport.");
     } catch (e) {
       dire(e.message);
     } finally {
       BOUTONS.forEach(b => { $(b).disabled = false; }); $("arreter").disabled = true;
-      $("copier").disabled = !essais.some(e => e?.trouves.length);
+      $("copier").disabled = !essais.size;
     }
   }
 
   function rapport() {
-    const lignes = [`Essai UnderTow · thème : ${$("theme").value.trim() || "(image)"} · ${$("nb").value} titres${$("de").value ? ` · ${$("de").value}-${$("a").value}` : ""}`];
-    const surface = essais[0];
-    for (const autre of essais.slice(1).filter(Boolean)) {
-      const communs = surface ? surface.trouves.filter(x => autre.trouves.some(y => y.url === x.url)).length : "non mesuré";
-      lignes.push(`Titres communs Surface / ${autre.nom} : ${communs}`);
-    }
-    for (const e of essais.filter(Boolean)) {
-      if (e.duree === undefined) continue;
-      lignes.push("", `## ${e.nom}`, e.resume.textContent,
+    const lignes = [`Essai UnderTow · thème : ${$("theme").value.trim() || "(image)"} · ${$("nb").value} titres${$("de").value ? ` · ${$("de").value}-${$("a").value}` : " · sans filtre d'années"}`];
+    const tous = [...essais.values()];
+    for (const surface of tous.filter(e => e.rang === 0 && e.duree !== undefined))
+      for (const autre of tous.filter(e => e.rang !== 0 && e.duree !== undefined))
+        lignes.push(`Titres communs ${surface.nom} / ${autre.nom} : ${surface.trouves.filter(x => autre.trouves.some(y => y.url === x.url)).length}`);
+    for (const e of tous) {
+      lignes.push("", `## ${e.nom}`);
+      if (e.duree === undefined) { lignes.push(`Échec : ${e.erreur || "interrompu avant la réponse de Gemini"}`); continue; }
+      lignes.push(e.resume.textContent, ...(e.erreur ? [`Interrompu : ${e.erreur}`] : []),
         `Hors sujet : ${e.trouves.filter(t => t.horsSujet).length} · Connus : ${e.trouves.filter(t => t.connu).length}`);
+      if (e.evidents.length) lignes.push("Groupes évidents selon Gemini : " + e.evidents.join(", "));
       for (const t of e.trouves) lignes.push(`- ${t.titre} — ${t.artiste} (${t.annee})${t.note ? ` [${t.note}]` : ""}${t.horsSujet ? " [hors sujet]" : ""}${t.connu ? " [connu]" : ""}`);
+      if (e.ecartes.length) lignes.push("Écartés des « peu connus » : " + e.ecartes.join(" ; "));
       if (e.absents.length) lignes.push((e.groupes ? "Sources sans résultat : " : "Introuvables : ") + e.absents.join(" ; "));
     }
     return lignes.join("\n");
   }
 
-  $("lancer").onclick = () => lancer([0, 1, 2]);
-  $("groupes").onclick = () => lancer([2]);
-  $("surface").onclick = () => lancer([0]);
-  $("abysses").onclick = () => lancer([1]);
+  $("test").onclick = () => lancer(PLAN.map(([, rang, modele]) => [rang, modele]));
+  $("surface").onclick = () => lancer([[0, $("modele").value]]);
+  $("groupes").onclick = () => lancer([[2, $("modele").value]]);
+  $("abysses").onclick = () => lancer([[1, $("modele").value]]);
   $("arreter").onclick = () => { stop = true; dire("Arrêt demandé…"); };
   $("copier").onclick = async () => {
     const texte = rapport();
