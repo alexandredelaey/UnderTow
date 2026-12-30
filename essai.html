@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>UnderTow — Essai profondeur</title>
+<style>
+  body { margin: 0; padding: 16px; background: #121212; color: #eee; font: 15px/1.45 system-ui, sans-serif; }
+  main { max-width: 1100px; margin: auto; }
+  h1 { font-size: 22px; } h2 { font-size: 18px; margin: 0 0 6px; }
+  .panel { background: #1E1E1E; border: 1px solid #3A3A3A; border-radius: 10px; padding: 14px; margin-bottom: 14px; }
+  label { display: block; margin: 8px 0 4px; }
+  input, textarea, select { box-sizing: border-box; background: #121212; color: #eee; border: 1px solid #3A3A3A; border-radius: 6px; padding: 8px; font: inherit; }
+  textarea { width: 100%; }
+  input[type=checkbox] { width: 18px; height: 18px; }
+  button { background: #1ED760; color: #121212; border: 0; border-radius: 20px; padding: 10px 18px; font-weight: 700; cursor: pointer; margin: 8px 8px 0 0; }
+  button:disabled { opacity: .5; }
+  .cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 14px; }
+  ol { padding-left: 24px; } li { margin-bottom: 10px; } a { color: #1ED760; }
+  small { color: #aaa; display: block; }
+  .juge label { display: inline-block; margin: 2px 14px 0 0; color: #aaa; font-size: 13px; }
+  #etat { color: #FF8A1F; min-height: 1.4em; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Essai : Gemini compose, Spotify vérifie</h1>
+  <div class="panel">
+    <p>Un même thème, deux extrêmes de profondeur. Rien n'est créé ni modifié dans ton compte Spotify. Cette page lit la clé Gemini et la connexion Spotify d'UnderTow ; elle n'en contient aucune.</p>
+    <label for="theme">Thème, ambiance ou sujet</label>
+    <textarea id="theme" rows="2" placeholder="ex. : jazz de Noël au coin du feu"></textarea>
+    <label for="image">Image (facultative)</label>
+    <input type="file" id="image" accept="image/*">
+    <label for="nb">Titres par playlist</label>
+    <select id="nb"><option>10</option><option selected>30</option><option>100</option></select>
+    <div>
+      <button id="lancer">Lancer l'essai</button>
+      <button id="arreter" disabled>Arrêter</button>
+      <button id="copier" disabled>Copier le rapport</button>
+    </div>
+    <p id="etat" role="status"></p>
+    <textarea id="rapport" rows="8" hidden></textarea>
+  </div>
+  <div class="cols" id="resultats"></div>
+</main>
+<script>
+(() => {
+  const MODELES = ["gemini-3.5-flash-lite", "gemini-flash-latest"];
+  const NIVEAUX = [
+    { nom: "Surface", consigne: "PROFONDEUR SURFACE : propose les titres les plus connus et les plus évidents sur cette demande, ceux qu'un auditeur occasionnel reconnaîtrait." },
+    { nom: "Abysses", consigne: "PROFONDEUR ABYSSES : écarte tout titre qu'un auditeur occasionnel reconnaîtrait. Cherche des titres peu connus (faces B, morceaux d'albums peu diffusés, artistes confidentiels), toujours clairement alignés avec la demande." }
+  ];
+  const $ = id => document.getElementById(id);
+  const sansAccents = x => String(x).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  const court = v => sansAccents(v.split(/ - | \(/)[0]).replace(/[^\p{L}\p{N}]/gu, "");
+  const pause = ms => new Promise(r => setTimeout(r, ms));
+  const el = (nom, texte, parent) => { const e = document.createElement(nom); if (texte) e.textContent = texte; if (parent) parent.appendChild(e); return e; };
+  const dire = t => { $("etat").textContent = t; };
+  let essais = [], stop = false;
+
+  function lireImage(fichier) {
+    return new Promise((ok, ko) => {
+      const img = new Image(), url = URL.createObjectURL(fichier);
+      img.onload = () => {
+        const k = Math.min(1, 1024 / Math.max(img.width, img.height)), c = document.createElement("canvas");
+        c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+        c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+        URL.revokeObjectURL(url);
+        ok(c.toDataURL("image/jpeg", .85).split(",")[1]);
+      };
+      img.onerror = () => ko(new Error("Image illisible."));
+      img.src = url;
+    });
+  }
+
+  async function gemini(cle, parts) {
+    let derniere = "";
+    for (const modele of MODELES) {
+      const debut = Date.now(), ctrl = new AbortController(), minuteur = setTimeout(() => ctrl.abort(), 180000);
+      try {
+        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${modele}:generateContent?key=${encodeURIComponent(cle)}`,
+          { method: "POST", headers: { "Content-Type": "application/json" }, signal: ctrl.signal, body: JSON.stringify({ contents: [{ parts }], generationConfig: { responseMimeType: "application/json" } }) });
+        const json = await res.json().catch(() => null);
+        if (res.ok && json) {
+          const texte = json.candidates?.[0]?.content?.parts?.[0]?.text || "";
+          const titres = JSON.parse(texte.replace(/```json|```/gi, "").trim()).tracks;
+          if (!Array.isArray(titres)) throw new Error("réponse sans liste de titres");
+          return { modele, duree: (Date.now() - debut) / 1000, titres: titres.filter(t => t?.title && t?.artist) };
+        }
+        derniere = `Gemini ${modele} : HTTP ${res.status} ${json?.error?.message || ""}`;
+        if (res.status !== 404) break;
+      } catch (e) {
+        derniere = `Gemini ${modele} : ${e.name === "AbortError" ? "pas de réponse après 180 s" : e.message}`;
+        break;
+      } finally { clearTimeout(minuteur); }
+    }
+    throw new Error(derniere);
+  }
+
+  async function chercher(jeton, q, reprise = 0) {
+    const res = await fetch(`https://api.spotify.com/v1/search?type=track&limit=10&q=${encodeURIComponent(q)}`, { headers: { Authorization: `Bearer ${jeton}` } });
+    if (res.status === 401) throw new Error("Session Spotify expirée : reconnecte-toi dans UnderTow, puis reviens sur cette page dans le même onglet.");
+    if (res.status === 429) {
+      const corps = await res.text().catch(() => ""), attente = parseInt(res.headers.get("Retry-After") || "", 10);
+      if (corps.includes("QUOTA_EXCEEDED")) {
+        localStorage.setItem("ul_quota_until", String(Date.now() + (attente > 0 ? attente : 3600) * 1000));
+        throw new Error("Quota Spotify atteint : essai arrêté.");
+      }
+      if (reprise >= 2) throw new Error("Spotify limite le débit : essai arrêté.");
+      await pause(Math.min(attente || 2, 10) * 1000);
+      return chercher(jeton, q, reprise + 1);
+    }
+    if (!res.ok) throw new Error(`Recherche Spotify : HTTP ${res.status}`);
+    return (await res.json()).tracks?.items || [];
+  }
+
+  function colonne(essai) {
+    const boite = el("section", "", $("resultats"));
+    boite.className = "panel";
+    el("h2", essai.nom, boite);
+    essai.resume = el("small", "En attente de Gemini…", boite);
+    essai.liste = el("ol", "", boite);
+  }
+
+  function resumer(e) {
+    e.resume.textContent = `Gemini ${e.duree.toFixed(1)} s (${e.modele}) · ${e.proposes} proposés · ${e.recherches} vérifiés · ${e.trouves.length} trouvés · ${e.absents.length} introuvables`;
+  }
+
+  function afficher(essai, t) {
+    const li = el("li", "", essai.liste);
+    const lien = el("a", `${t.titre} — ${t.artiste}`, li);
+    lien.href = t.url; lien.target = "_blank"; lien.rel = "noopener";
+    el("small", t.motif, li);
+    const juge = el("div", "", li);
+    juge.className = "juge";
+    for (const [champ, texte] of [["horsSujet", "Hors sujet"], ["connu", "Je le connais"]]) {
+      const l = el("label", "", juge), c = el("input", "", l);
+      c.type = "checkbox";
+      c.onchange = () => { t[champ] = c.checked; };
+      l.append(" " + texte);
+    }
+  }
+
+  async function lancer() {
+    const theme = $("theme").value.trim(), fichier = $("image").files[0], nb = +$("nb").value;
+    const cle = localStorage.getItem("gemini_api_key"), jeton = sessionStorage.getItem("sp_access_token");
+    if (!theme && !fichier) return dire("Ajoute un thème ou une image.");
+    if (!cle) return dire("Clé Gemini absente : saisis-la dans UnderTow (même adresse), puis recharge cette page.");
+    if (!jeton) return dire("Pas de connexion Spotify : connecte-toi dans UnderTow, puis remplace l'adresse par essai.html dans le même onglet.");
+    if (+localStorage.getItem("ul_quota_until") > Date.now()) return dire("Quota Spotify encore bloqué : réessaie plus tard.");
+
+    stop = false; essais = [];
+    $("resultats").textContent = ""; $("rapport").hidden = true;
+    $("lancer").disabled = true; $("arreter").disabled = false; $("copier").disabled = true;
+    try {
+      const image = fichier ? await lireImage(fichier) : null;
+      const demandes = Math.ceil(nb * 1.5);
+      for (const niveau of NIVEAUX) {
+        if (stop) break;
+        const essai = { nom: niveau.nom, trouves: [], absents: [], recherches: 0 };
+        essais.push(essai); colonne(essai);
+        dire(`${niveau.nom} : Gemini compose…`);
+        const parts = [{ text: `Tu es un curateur musical. Réponds UNIQUEMENT en JSON valide :
+{"tracks":[{"title":"string","artist":"string","reason":"lien concret avec la demande, 12 mots maximum, en français"}]}
+Propose ${demandes} chansons réelles et différentes, présentes sur Spotify, qui réunissent tous les critères de la demande.
+${niveau.consigne}
+N'invente jamais un titre : en cas de doute, ne le propose pas, même si la liste est plus courte.
+Demande : ${theme || "(image uniquement)"}` }];
+        if (image) parts.push({ inline_data: { mime_type: "image/jpeg", data: image } });
+        const r = await gemini(cle, parts);
+        essai.modele = r.modele; essai.duree = r.duree; essai.proposes = r.titres.length;
+        resumer(essai);
+        const vus = new Set();
+        for (const p of r.titres) {
+          if (stop || essai.trouves.length >= nb) break;
+          const titre = String(p.title).replace(/"/g, ""), artiste = String(p.artist).replace(/"/g, "");
+          const attendu = sansAccents(artiste.split(/,|&| feat/i)[0].trim());
+          const items = await chercher(jeton, `track:"${titre}" artist:"${artiste}"`);
+          essai.recherches++;
+          const t = items.find(x => x.artists.some(a => sansAccents(a.name).includes(attendu)) && court(x.name) === court(titre));
+          if (!t) essai.absents.push(`${titre} — ${artiste}`);
+          else if (!vus.has(t.uri)) {
+            vus.add(t.uri);
+            const garde = { titre: t.name, artiste: t.artists.map(a => a.name).join(", "), motif: String(p.reason || ""), url: `https://open.spotify.com/track/${encodeURIComponent(t.id)}` };
+            essai.trouves.push(garde); afficher(essai, garde);
+          }
+          resumer(essai);
+          dire(`${niveau.nom} : ${essai.trouves.length}/${nb} titres…`);
+          await pause(100);
+        }
+      }
+      dire(stop ? "Essai arrêté." : "Terminé. Écoute, coche, puis copie le rapport.");
+    } catch (e) {
+      dire(e.message);
+    } finally {
+      $("lancer").disabled = false; $("arreter").disabled = true;
+      $("copier").disabled = !essais.some(e => e.trouves.length);
+    }
+  }
+
+  function rapport() {
+    const lignes = [`Essai UnderTow · thème : ${$("theme").value.trim() || "(image)"} · ${$("nb").value} titres`];
+    const communs = essais.length > 1 ? essais[0].trouves.filter(a => essais[1].trouves.some(b => b.url === a.url)).length : 0;
+    lignes.push(`Titres communs aux deux niveaux : ${communs}`);
+    for (const e of essais) {
+      if (e.duree === undefined) continue;
+      lignes.push("", `## ${e.nom}`, e.resume.textContent,
+        `Hors sujet : ${e.trouves.filter(t => t.horsSujet).length} · Connus : ${e.trouves.filter(t => t.connu).length}`);
+      for (const t of e.trouves) lignes.push(`- ${t.titre} — ${t.artiste}${t.horsSujet ? " [hors sujet]" : ""}${t.connu ? " [connu]" : ""}`);
+      if (e.absents.length) lignes.push("Introuvables : " + e.absents.join(" ; "));
+    }
+    return lignes.join("\n");
+  }
+
+  $("lancer").onclick = lancer;
+  $("arreter").onclick = () => { stop = true; dire("Arrêt demandé…"); };
+  $("copier").onclick = async () => {
+    const texte = rapport();
+    $("rapport").value = texte; $("rapport").hidden = false;
+    try { await navigator.clipboard.writeText(texte); dire("Rapport copié : colle-le dans notre conversation."); }
+    catch { $("rapport").select(); dire("Copie le texte sélectionné ci-dessous."); }
+  };
+})();
+</script>
+</body>
+</html>
