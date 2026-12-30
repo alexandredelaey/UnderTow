@@ -57,7 +57,7 @@
   const $ = id => document.getElementById(id);
   const sansAccents = x => String(x).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
   const court = v => sansAccents(v.split(/ - | \(/)[0]).replace(/(\d)(st|nd|rd|th)\b/g, "$1").replace(/[^\p{L}\p{N}]/gu, "");
-  const chanson = v => court(String(v).replace(/^(the|a|an) /i, "").replace(/in['’](?![a-z])/gi, "ing").replace(/&/g, "and")).replace(/^(.{4,}?)\1+$/, "$1");
+  const chanson = v => court(String(v).replace(/^\s*["“][^"”]+["”]\s*(?=[\p{L}\p{N}])/u, "").replace(/^(the|a|an) /i, "").replace(/in['’](?![a-z])/gi, "ing").replace(/&/g, "and")).replace(/^(.{4,}?)\1+$/, "$1");
   const FORMATION = / (trio|quartet|quintet|sextet|orchestra)$/i;
   const nomGroupe = v => sansAccents(v).replace(/^the /, "").replace(FORMATION, "").replace(/[^\p{L}\p{N}]/gu, "");
   // Mot entier, sans tenir compte des accents
@@ -296,7 +296,7 @@
           ? `{"yearMin":null,"yearMax":null,"motsSujet":["string"],"evidents":["string"],"titresEvidents":["string"],"sources":[{"artist":"string","known":false,"album":"string","avoid":["string"],"reason":"lien concret avec la demande, 12 mots maximum, en français"}]}
 D'abord, "motsSujet" : seulement si la demande porte sur un sujet précis (fête, saison, lieu), 2 à 6 mots que l'on trouve dans les titres de chansons ou d'albums sur ce sujet, le plus courant en premier (pour Noël : "christmas", "noël", "xmas", "santa"). Jamais un style musical, un mot d'ambiance ou un mot ambigu (pas "holiday"). Sinon [].
 Puis liste dans "evidents" les artistes ou groupes qu'un auditeur occasionnel associe spontanément à la demande.
-Liste aussi dans "titresEvidents" jusqu'à 30 chansons qu'un auditeur occasionnel associe spontanément à la demande (standards et tubes) : titre seul, sans artiste.
+Liste aussi dans "titresEvidents" jusqu'à 60 chansons qu'un auditeur occasionnel associe spontanément à la demande (standards, tubes et chants traditionnels), les plus célèbres d'abord, sans doublon : titre seul, sans artiste.
 Ensuite, propose ${demandes} sources différentes pour une playlist PROFONDEUR ABYSSES :
 - si "motsSujet" n'est pas vide : uniquement des artistes qui ont réellement enregistré sur ce sujet, album="" ;
 - sinon "album" est obligatoire : un album ou EP réellement sorti par cet artiste, au titre exact, en accord avec la demande ;
