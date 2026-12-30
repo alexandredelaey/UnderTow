@@ -34,7 +34,9 @@
     <label for="nb">Titres par playlist</label>
     <select id="nb"><option>10</option><option selected>30</option><option>100</option></select>
     <div>
-      <button id="lancer">Lancer l'essai</button>
+      <button id="lancer">Lancer les deux</button>
+      <button id="surface">Surface seule</button>
+      <button id="abysses">Abysses seule</button>
       <button id="arreter" disabled>Arrêter</button>
       <button id="copier" disabled>Copier le rapport</button>
     </div>
@@ -56,7 +58,9 @@
   const pause = ms => new Promise(r => setTimeout(r, ms));
   const el = (nom, texte, parent) => { const e = document.createElement(nom); if (texte) e.textContent = texte; if (parent) parent.appendChild(e); return e; };
   const dire = t => { $("etat").textContent = t; };
-  let essais = [], stop = false;
+  let essais = [], stop = false, sujet = "";
+  const ATTENTES = [5, 15, 30, 60];
+  const BOUTONS = ["lancer", "surface", "abysses"];
 
   function lireImage(fichier) {
     return new Promise((ok, ko) => {
@@ -73,28 +77,38 @@
     });
   }
 
-  async function gemini(cle, parts) {
-    let derniere = "";
+  async function gemini(cle, parts, nom) {
+    let relances = 0;
     for (const modele of MODELES) {
-      const debut = Date.now(), ctrl = new AbortController(), minuteur = setTimeout(() => ctrl.abort(), 180000);
-      try {
-        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${modele}:generateContent?key=${encodeURIComponent(cle)}`,
-          { method: "POST", headers: { "Content-Type": "application/json" }, signal: ctrl.signal, body: JSON.stringify({ contents: [{ parts }], generationConfig: { responseMimeType: "application/json" } }) });
-        const json = await res.json().catch(() => null);
+      for (;;) {
+        const debut = Date.now(), ctrl = new AbortController(), minuteur = setTimeout(() => ctrl.abort(), 180000);
+        let res, json;
+        try {
+          res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${modele}:generateContent?key=${encodeURIComponent(cle)}`,
+            { method: "POST", headers: { "Content-Type": "application/json" }, signal: ctrl.signal, body: JSON.stringify({ contents: [{ parts }], generationConfig: { responseMimeType: "application/json" } }) });
+          json = await res.json().catch(() => null);
+        } catch (e) {
+          throw new Error(`Gemini ${modele} : ${e.name === "AbortError" ? "pas de réponse après 180 s" : e.message}`);
+        } finally { clearTimeout(minuteur); }
         if (res.ok && json) {
           const texte = json.candidates?.[0]?.content?.parts?.[0]?.text || "";
           const titres = JSON.parse(texte.replace(/```json|```/gi, "").trim()).tracks;
-          if (!Array.isArray(titres)) throw new Error("réponse sans liste de titres");
-          return { modele, duree: (Date.now() - debut) / 1000, titres: titres.filter(t => t?.title && t?.artist) };
+          if (!Array.isArray(titres)) throw new Error("Gemini : réponse sans liste de titres.");
+          return { modele, relances, duree: (Date.now() - debut) / 1000, titres: titres.filter(t => t?.title && t?.artist) };
         }
-        derniere = `Gemini ${modele} : HTTP ${res.status} ${json?.error?.message || ""}`;
-        if (res.status !== 404) break;
-      } catch (e) {
-        derniere = `Gemini ${modele} : ${e.name === "AbortError" ? "pas de réponse après 180 s" : e.message}`;
-        break;
-      } finally { clearTimeout(minuteur); }
+        const erreur = `Gemini ${modele} : HTTP ${res.status} ${json?.error?.message || ""}`;
+        // Modèle inconnu : on passe au suivant
+        if (res.status === 404 && modele !== MODELES[MODELES.length - 1]) break;
+        if (![500, 502, 503, 504].includes(res.status) || relances >= ATTENTES.length) throw new Error(erreur);
+        // Service surchargé : on attend puis on relance le même modèle
+        for (let r = ATTENTES[relances]; r > 0 && !stop; r--) {
+          dire(`${nom} : Gemini surchargé (HTTP ${res.status}), relance ${relances + 1}/${ATTENTES.length} dans ${r} s…`);
+          await pause(1000);
+        }
+        if (stop) throw new Error("Essai arrêté.");
+        relances++; dire(`${nom} : Gemini compose…`);
+      }
     }
-    throw new Error(derniere);
   }
 
   async function chercher(jeton, q, reprise = 0) {
@@ -114,16 +128,21 @@
     return (await res.json()).tracks?.items || [];
   }
 
-  function colonne(essai) {
-    const boite = el("section", "", $("resultats"));
-    boite.className = "panel";
+  function colonne(essai, rang) {
+    // Une colonne par niveau : la relance remplace la sienne sans toucher à l'autre
+    let boite = $("col" + rang);
+    if (!boite) {
+      boite = el("section", "", $("resultats"));
+      boite.id = "col" + rang; boite.className = "panel"; boite.style.order = rang;
+    }
+    boite.textContent = "";
     el("h2", essai.nom, boite);
     essai.resume = el("small", "En attente de Gemini…", boite);
     essai.liste = el("ol", "", boite);
   }
 
   function resumer(e) {
-    e.resume.textContent = `Gemini ${e.duree.toFixed(1)} s (${e.modele}) · ${e.proposes} proposés · ${e.recherches} vérifiés · ${e.trouves.length} trouvés · ${e.absents.length} introuvables`;
+    e.resume.textContent = `Gemini ${e.duree.toFixed(1)} s (${e.modele}) · ${e.proposes} proposés · ${e.recherches} vérifiés · ${e.trouves.length} trouvés · ${e.absents.length} introuvables${e.relances ? ` · ${e.relances} relance(s)` : ""}`;
   }
 
   function afficher(essai, t) {
@@ -141,7 +160,7 @@
     }
   }
 
-  async function lancer() {
+  async function lancer(rangs) {
     const theme = $("theme").value.trim(), fichier = $("image").files[0], nb = +$("nb").value;
     const cle = localStorage.getItem("gemini_api_key"), jeton = sessionStorage.getItem("sp_access_token");
     if (!theme && !fichier) return dire("Ajoute un thème ou une image.");
@@ -149,16 +168,20 @@
     if (!jeton) return dire("Pas de connexion Spotify : connecte-toi dans UnderTow, puis remplace l'adresse par essai.html dans le même onglet.");
     if (+localStorage.getItem("ul_quota_until") > Date.now()) return dire("Quota Spotify encore bloqué : réessaie plus tard.");
 
-    stop = false; essais = [];
-    $("resultats").textContent = ""; $("rapport").hidden = true;
-    $("lancer").disabled = true; $("arreter").disabled = false; $("copier").disabled = true;
+    stop = false;
+    // Thème, image ou taille modifiés : les anciens résultats ne sont plus comparables
+    const nouveau = JSON.stringify([theme, fichier && [fichier.name, fichier.size], nb]);
+    if (nouveau !== sujet || rangs.length === NIVEAUX.length) { essais = []; $("resultats").textContent = ""; sujet = nouveau; }
+    $("rapport").hidden = true;
+    BOUTONS.forEach(b => { $(b).disabled = true; }); $("arreter").disabled = false; $("copier").disabled = true;
     try {
       const image = fichier ? await lireImage(fichier) : null;
       const demandes = Math.ceil(nb * 1.5);
-      for (const niveau of NIVEAUX) {
+      for (const rang of rangs) {
+        const niveau = NIVEAUX[rang];
         if (stop) break;
         const essai = { nom: niveau.nom, trouves: [], absents: [], recherches: 0 };
-        essais.push(essai); colonne(essai);
+        essais[rang] = essai; colonne(essai, rang);
         dire(`${niveau.nom} : Gemini compose…`);
         const parts = [{ text: `Tu es un curateur musical. Réponds UNIQUEMENT en JSON valide :
 {"tracks":[{"title":"string","artist":"string","reason":"lien concret avec la demande, 12 mots maximum, en français"}]}
@@ -167,7 +190,8 @@ ${niveau.consigne}
 N'invente jamais un titre : en cas de doute, ne le propose pas, même si la liste est plus courte.
 Demande : ${theme || "(image uniquement)"}` }];
         if (image) parts.push({ inline_data: { mime_type: "image/jpeg", data: image } });
-        const r = await gemini(cle, parts);
+        const r = await gemini(cle, parts, niveau.nom);
+        essai.relances = r.relances;
         essai.modele = r.modele; essai.duree = r.duree; essai.proposes = r.titres.length;
         resumer(essai);
         const vus = new Set();
@@ -193,16 +217,17 @@ Demande : ${theme || "(image uniquement)"}` }];
     } catch (e) {
       dire(e.message);
     } finally {
-      $("lancer").disabled = false; $("arreter").disabled = true;
-      $("copier").disabled = !essais.some(e => e.trouves.length);
+      BOUTONS.forEach(b => { $(b).disabled = false; }); $("arreter").disabled = true;
+      $("copier").disabled = !essais.some(e => e?.trouves.length);
     }
   }
 
   function rapport() {
     const lignes = [`Essai UnderTow · thème : ${$("theme").value.trim() || "(image)"} · ${$("nb").value} titres`];
-    const communs = essais.length > 1 ? essais[0].trouves.filter(a => essais[1].trouves.some(b => b.url === a.url)).length : 0;
+    const [a0, a1] = essais;
+    const communs = a0 && a1 ? a0.trouves.filter(a => a1.trouves.some(b => b.url === a.url)).length : "non mesuré";
     lignes.push(`Titres communs aux deux niveaux : ${communs}`);
-    for (const e of essais) {
+    for (const e of essais.filter(Boolean)) {
       if (e.duree === undefined) continue;
       lignes.push("", `## ${e.nom}`, e.resume.textContent,
         `Hors sujet : ${e.trouves.filter(t => t.horsSujet).length} · Connus : ${e.trouves.filter(t => t.connu).length}`);
@@ -212,7 +237,9 @@ Demande : ${theme || "(image uniquement)"}` }];
     return lignes.join("\n");
   }
 
-  $("lancer").onclick = lancer;
+  $("lancer").onclick = () => lancer([0, 1]);
+  $("surface").onclick = () => lancer([0]);
+  $("abysses").onclick = () => lancer([1]);
   $("arreter").onclick = () => { stop = true; dire("Arrêt demandé…"); };
   $("copier").onclick = async () => {
     const texte = rapport();
