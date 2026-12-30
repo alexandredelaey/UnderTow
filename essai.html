@@ -26,17 +26,20 @@
 <main>
   <h1>Essai : Gemini compose, Spotify vérifie</h1>
   <div class="panel">
-    <p>Un même thème, deux extrêmes de profondeur. Rien n'est créé ni modifié dans ton compte Spotify. Cette page lit la clé Gemini et la connexion Spotify d'UnderTow ; elle n'en contient aucune.</p>
+    <p>Un même thème en surface et en profondeur, avec deux méthodes pour les abysses. Rien n'est créé ni modifié dans ton compte Spotify. Cette page lit la clé Gemini et la connexion Spotify d'UnderTow ; elle n'en contient aucune.</p>
     <label for="theme">Thème, ambiance ou sujet</label>
     <textarea id="theme" rows="2" placeholder="ex. : jazz de Noël au coin du feu"></textarea>
     <label for="image">Image (facultative)</label>
     <input type="file" id="image" accept="image/*">
+    <label for="de">Années de sortie (facultatif)</label>
+    <input type="number" id="de" placeholder="de" min="1900" max="2030"> <input type="number" id="a" placeholder="à" min="1900" max="2030">
     <label for="nb">Titres par playlist</label>
     <select id="nb"><option>10</option><option selected>30</option><option>100</option></select>
     <div>
-      <button id="lancer">Lancer les deux</button>
-      <button id="surface">Surface seule</button>
-      <button id="abysses">Abysses seule</button>
+      <button id="lancer">Lancer les trois</button>
+      <button id="surface">Surface</button>
+      <button id="abysses">Abysses par titres</button>
+      <button id="groupes">Abysses par groupes</button>
       <button id="arreter" disabled>Arrêter</button>
       <button id="copier" disabled>Copier le rapport</button>
     </div>
@@ -50,17 +53,19 @@
   const MODELES = ["gemini-3.5-flash-lite", "gemini-flash-latest"];
   const NIVEAUX = [
     { nom: "Surface", consigne: "PROFONDEUR SURFACE : propose les titres les plus connus et les plus évidents sur cette demande, ceux qu'un auditeur occasionnel reconnaîtrait." },
-    { nom: "Abysses", consigne: "PROFONDEUR ABYSSES : écarte tout titre qu'un auditeur occasionnel reconnaîtrait. Cherche des titres peu connus (faces B, morceaux d'albums peu diffusés, artistes confidentiels), toujours clairement alignés avec la demande." }
+    { nom: "Abysses", consigne: "PROFONDEUR ABYSSES : écarte tout titre qu'un auditeur occasionnel reconnaîtrait. Cherche des titres peu connus (faces B, morceaux d'albums peu diffusés, artistes confidentiels), toujours clairement alignés avec la demande." },
+    { nom: "Abysses par groupes", groupes: true }
   ];
   const $ = id => document.getElementById(id);
   const sansAccents = x => String(x).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
-  const court = v => sansAccents(v.split(/ - | \(/)[0]).replace(/[^\p{L}\p{N}]/gu, "");
+  const court = v => sansAccents(v.split(/ - | \(/)[0]).replace(/(\d)(st|nd|rd|th)\b/g, "$1").replace(/[^\p{L}\p{N}]/gu, "");
+  const nomGroupe = v => sansAccents(v).replace(/^the /, "").replace(/[^\p{L}\p{N}]/gu, "");
   const pause = ms => new Promise(r => setTimeout(r, ms));
   const el = (nom, texte, parent) => { const e = document.createElement(nom); if (texte) e.textContent = texte; if (parent) parent.appendChild(e); return e; };
   const dire = t => { $("etat").textContent = t; };
   let essais = [], stop = false, sujet = "";
   const ATTENTES = [5, 15, 30, 60];
-  const BOUTONS = ["lancer", "surface", "abysses"];
+  const BOUTONS = ["lancer", "surface", "abysses", "groupes"];
 
   function lireImage(fichier) {
     return new Promise((ok, ko) => {
@@ -77,7 +82,7 @@
     });
   }
 
-  async function gemini(cle, parts, nom) {
+  async function gemini(cle, parts, nom, champ) {
     let relances = 0;
     for (const modele of MODELES) {
       for (;;) {
@@ -92,9 +97,9 @@
         } finally { clearTimeout(minuteur); }
         if (res.ok && json) {
           const texte = json.candidates?.[0]?.content?.parts?.[0]?.text || "";
-          const titres = JSON.parse(texte.replace(/```json|```/gi, "").trim()).tracks;
-          if (!Array.isArray(titres)) throw new Error("Gemini : réponse sans liste de titres.");
-          return { modele, relances, duree: (Date.now() - debut) / 1000, titres: titres.filter(t => t?.title && t?.artist) };
+          const titres = JSON.parse(texte.replace(/```json|```/gi, "").trim())[champ];
+          if (!Array.isArray(titres)) throw new Error("Gemini : réponse sans liste exploitable.");
+          return { modele, relances, duree: (Date.now() - debut) / 1000, titres: titres.filter(t => t?.artist && (t.title || champ === "sources")) };
         }
         const erreur = `Gemini ${modele} : HTTP ${res.status} ${json?.error?.message || ""}`;
         // Modèle inconnu : on passe au suivant
@@ -142,12 +147,15 @@
   }
 
   function resumer(e) {
-    e.resume.textContent = `Gemini ${e.duree.toFixed(1)} s (${e.modele}) · ${e.proposes} proposés · ${e.recherches} vérifiés · ${e.trouves.length} trouvés · ${e.absents.length} introuvables${e.relances ? ` · ${e.relances} relance(s)` : ""}`;
+    const detail = e.groupes
+      ? `${e.proposes} sources proposées · ${e.recherches} recherches · ${e.trouves.length} titres · ${e.absents.length} sources sans résultat`
+      : `${e.proposes} proposés · ${e.verifies} vérifiés · ${e.recherches} recherches · ${e.trouves.length} trouvés (dont ${e.souples} à la 2e recherche) · ${e.absents.length} introuvables`;
+    e.resume.textContent = `Gemini ${e.duree.toFixed(1)} s (${e.modele}) · ${detail}${e.horsPeriode ? ` · ${e.horsPeriode} hors période` : ""}${e.relances ? ` · ${e.relances} relance(s)` : ""}`;
   }
 
   function afficher(essai, t) {
     const li = el("li", "", essai.liste);
-    const lien = el("a", `${t.titre} — ${t.artiste}`, li);
+    const lien = el("a", `${t.titre} — ${t.artiste} (${t.annee})`, li);
     lien.href = t.url; lien.target = "_blank"; lien.rel = "noopener";
     el("small", t.motif, li);
     const juge = el("div", "", li);
@@ -163,54 +171,104 @@
   async function lancer(rangs) {
     const theme = $("theme").value.trim(), fichier = $("image").files[0], nb = +$("nb").value;
     const cle = localStorage.getItem("gemini_api_key"), jeton = sessionStorage.getItem("sp_access_token");
+    const de = +$("de").value || 0, fin = +$("a").value || 0;
     if (!theme && !fichier) return dire("Ajoute un thème ou une image.");
+    if ((de || fin) && !(de && fin && de <= fin)) return dire("Indique les deux années, dans l'ordre, ou aucune.");
     if (!cle) return dire("Clé Gemini absente : saisis-la dans UnderTow (même adresse), puis recharge cette page.");
     if (!jeton) return dire("Pas de connexion Spotify : connecte-toi dans UnderTow, puis remplace l'adresse par essai.html dans le même onglet.");
     if (+localStorage.getItem("ul_quota_until") > Date.now()) return dire("Quota Spotify encore bloqué : réessaie plus tard.");
 
     stop = false;
     // Thème, image ou taille modifiés : les anciens résultats ne sont plus comparables
-    const nouveau = JSON.stringify([theme, fichier && [fichier.name, fichier.size], nb]);
+    const nouveau = JSON.stringify([theme, fichier && [fichier.name, fichier.size], nb, de, fin]);
     if (nouveau !== sujet || rangs.length === NIVEAUX.length) { essais = []; $("resultats").textContent = ""; sujet = nouveau; }
     $("rapport").hidden = true;
     BOUTONS.forEach(b => { $(b).disabled = true; }); $("arreter").disabled = false; $("copier").disabled = true;
     try {
       const image = fichier ? await lireImage(fichier) : null;
-      const demandes = Math.ceil(nb * 1.5);
+      const periode = de ? `\nSeuls les titres sortis entre ${de} et ${fin} sont admis.` : "";
+      const filtre = de ? ` year:${de}-${fin}` : "";
       for (const rang of rangs) {
         const niveau = NIVEAUX[rang];
         if (stop) break;
-        const essai = { nom: niveau.nom, trouves: [], absents: [], recherches: 0 };
+        const essai = { nom: niveau.nom, groupes: !!niveau.groupes, trouves: [], absents: [], recherches: 0, verifies: 0, souples: 0, horsPeriode: 0 };
         essais[rang] = essai; colonne(essai, rang);
         dire(`${niveau.nom} : Gemini compose…`);
-        const parts = [{ text: `Tu es un curateur musical. Réponds UNIQUEMENT en JSON valide :
-{"tracks":[{"title":"string","artist":"string","reason":"lien concret avec la demande, 12 mots maximum, en français"}]}
+        const demandes = niveau.groupes ? Math.ceil(nb * .8) : Math.ceil(nb * 1.5);
+        const consigne = niveau.groupes
+          ? `{"sources":[{"artist":"string","known":false,"album":"string","avoid":["string"],"reason":"lien concret avec la demande, 12 mots maximum, en français"}]}
+Propose ${demandes} sources différentes pour une playlist PROFONDEUR ABYSSES, clairement alignées avec la demande :
+- surtout des artistes ou groupes réels mais peu connus : known=false, album="", avoid=[] ;
+- aussi des artistes connus, pour leurs titres peu connus : known=true, album = un de leurs albums, EP ou compilations de faces B les moins écoutés, avoid = les titres à succès de cet artiste.
+N'invente jamais un artiste ou un album : en cas de doute, ne le propose pas.`
+          : `{"tracks":[{"title":"string","artist":"string","reason":"lien concret avec la demande, 12 mots maximum, en français"}]}
 Propose ${demandes} chansons réelles et différentes, présentes sur Spotify, qui réunissent tous les critères de la demande.
 ${niveau.consigne}
-N'invente jamais un titre : en cas de doute, ne le propose pas, même si la liste est plus courte.
+N'invente jamais un titre : en cas de doute, ne le propose pas, même si la liste est plus courte.`;
+        const parts = [{ text: `Tu es un curateur musical. Réponds UNIQUEMENT en JSON valide :
+${consigne}${periode}
 Demande : ${theme || "(image uniquement)"}` }];
         if (image) parts.push({ inline_data: { mime_type: "image/jpeg", data: image } });
-        const r = await gemini(cle, parts, niveau.nom);
-        essai.relances = r.relances;
-        essai.modele = r.modele; essai.duree = r.duree; essai.proposes = r.titres.length;
+        const r = await gemini(cle, parts, niveau.nom, niveau.groupes ? "sources" : "tracks");
+        essai.relances = r.relances; essai.modele = r.modele; essai.duree = r.duree; essai.proposes = r.titres.length;
         resumer(essai);
+
         const vus = new Set();
-        for (const p of r.titres) {
-          if (stop || essai.trouves.length >= nb) break;
-          const titre = String(p.title).replace(/"/g, ""), artiste = String(p.artist).replace(/"/g, "");
-          const attendu = sansAccents(artiste.split(/,|&| feat/i)[0].trim());
-          const items = await chercher(jeton, `track:"${titre}" artist:"${artiste}"`);
-          essai.recherches++;
-          const t = items.find(x => x.artists.some(a => sansAccents(a.name).includes(attendu)) && court(x.name) === court(titre));
-          if (!t) essai.absents.push(`${titre} — ${artiste}`);
-          else if (!vus.has(t.uri)) {
-            vus.add(t.uri);
-            const garde = { titre: t.name, artiste: t.artists.map(a => a.name).join(", "), motif: String(p.reason || ""), url: `https://open.spotify.com/track/${encodeURIComponent(t.id)}` };
-            essai.trouves.push(garde); afficher(essai, garde);
+        const annee = x => +String(x.album?.release_date || "").slice(0, 4) || 0;
+        const dansPeriode = x => !de || (annee(x) >= de && annee(x) <= fin);
+        const spotify = async q => { essai.recherches++; const items = await chercher(jeton, q); await pause(100); return items; };
+        const ajouter = (t, motif, note) => {
+          const cleTitre = court(t.name) + "|" + nomGroupe(t.artists[0].name);
+          if (vus.has(cleTitre)) return false;
+          vus.add(cleTitre);
+          const garde = { titre: t.name, artiste: t.artists.map(a => a.name).join(", "), annee: annee(t) || "?", note, motif: String(motif || ""), url: `https://open.spotify.com/track/${encodeURIComponent(t.id)}` };
+          essai.trouves.push(garde); afficher(essai, garde);
+          return true;
+        };
+        const avancer = () => { resumer(essai); dire(`${niveau.nom} : ${essai.trouves.length}/${nb} titres…`); };
+
+        if (!niveau.groupes) {
+          for (const p of r.titres) {
+            if (stop || essai.trouves.length >= nb) break;
+            const titre = String(p.title).replace(/"/g, ""), artiste = String(p.artist).replace(/"/g, "");
+            const attendu = sansAccents(artiste.split(/,|&| feat/i)[0].trim());
+            const bon = x => x.artists.some(a => sansAccents(a.name).includes(attendu)) && court(x.name) === court(titre);
+            essai.verifies++;
+            let trouves = (await spotify(`track:"${titre}" artist:"${artiste}"`)).filter(bon), souple = false;
+            // Recherche souple, sans champs, pour mesurer les faux « introuvables »
+            if (!trouves.length && !stop) { trouves = (await spotify(`${titre} ${artiste}`)).filter(bon); souple = trouves.length > 0; }
+            const t = trouves.find(dansPeriode);
+            if (!trouves.length) essai.absents.push(`${titre} — ${artiste}`);
+            else if (!t) essai.horsPeriode++;
+            else if (ajouter(t, p.reason, souple ? "2e recherche" : "") && souple) essai.souples++;
+            avancer();
           }
-          resumer(essai);
-          dire(`${niveau.nom} : ${essai.trouves.length}/${nb} titres…`);
-          await pause(100);
+        } else {
+          const reserves = [];
+          // Premier passage : un titre par source. Second passage : un second titre si la liste est courte.
+          for (const p of r.titres) {
+            if (stop || essai.trouves.length >= nb) break;
+            const artiste = String(p.artist).replace(/"/g, ""), album = String(p.album || "").replace(/"/g, "");
+            const eviter = new Set((Array.isArray(p.avoid) ? p.avoid : []).map(x => court(String(x))));
+            const garder = items => items.filter(x => x.artists.some(a => nomGroupe(a.name) === nomGroupe(artiste)) && !eviter.has(court(x.name)));
+            let items = garder(await spotify(`artist:"${artiste}"${p.known && album ? ` album:"${album}"` : ""}${filtre}`));
+            // Album introuvable pour un artiste connu : on élargit à l'artiste, succès exclus
+            if (!items.length && p.known && album && !stop) items = garder(await spotify(`artist:"${artiste}"${filtre}`));
+            const admis = items.filter(dansPeriode).sort(() => Math.random() - .5);
+            essai.horsPeriode += items.length - admis.length;
+            const note = p.known ? "artiste connu" : "";
+            if (!admis.length) essai.absents.push(album ? `${artiste} (${album})` : artiste);
+            else {
+              const i = admis.findIndex(t => ajouter(t, p.reason, note));
+              if (i >= 0) reserves.push({ reste: admis.slice(i + 1), motif: p.reason, note });
+            }
+            avancer();
+          }
+          for (const x of reserves) {
+            if (stop || essai.trouves.length >= nb) break;
+            x.reste.some(t => ajouter(t, x.motif, x.note));
+            avancer();
+          }
         }
       }
       dire(stop ? "Essai arrêté." : "Terminé. Écoute, coche, puis copie le rapport.");
@@ -223,21 +281,24 @@ Demande : ${theme || "(image uniquement)"}` }];
   }
 
   function rapport() {
-    const lignes = [`Essai UnderTow · thème : ${$("theme").value.trim() || "(image)"} · ${$("nb").value} titres`];
-    const [a0, a1] = essais;
-    const communs = a0 && a1 ? a0.trouves.filter(a => a1.trouves.some(b => b.url === a.url)).length : "non mesuré";
-    lignes.push(`Titres communs aux deux niveaux : ${communs}`);
+    const lignes = [`Essai UnderTow · thème : ${$("theme").value.trim() || "(image)"} · ${$("nb").value} titres${$("de").value ? ` · ${$("de").value}-${$("a").value}` : ""}`];
+    const surface = essais[0];
+    for (const autre of essais.slice(1).filter(Boolean)) {
+      const communs = surface ? surface.trouves.filter(x => autre.trouves.some(y => y.url === x.url)).length : "non mesuré";
+      lignes.push(`Titres communs Surface / ${autre.nom} : ${communs}`);
+    }
     for (const e of essais.filter(Boolean)) {
       if (e.duree === undefined) continue;
       lignes.push("", `## ${e.nom}`, e.resume.textContent,
         `Hors sujet : ${e.trouves.filter(t => t.horsSujet).length} · Connus : ${e.trouves.filter(t => t.connu).length}`);
-      for (const t of e.trouves) lignes.push(`- ${t.titre} — ${t.artiste}${t.horsSujet ? " [hors sujet]" : ""}${t.connu ? " [connu]" : ""}`);
-      if (e.absents.length) lignes.push("Introuvables : " + e.absents.join(" ; "));
+      for (const t of e.trouves) lignes.push(`- ${t.titre} — ${t.artiste} (${t.annee})${t.note ? ` [${t.note}]` : ""}${t.horsSujet ? " [hors sujet]" : ""}${t.connu ? " [connu]" : ""}`);
+      if (e.absents.length) lignes.push((e.groupes ? "Sources sans résultat : " : "Introuvables : ") + e.absents.join(" ; "));
     }
     return lignes.join("\n");
   }
 
-  $("lancer").onclick = () => lancer([0, 1]);
+  $("lancer").onclick = () => lancer([0, 1, 2]);
+  $("groupes").onclick = () => lancer([2]);
   $("surface").onclick = () => lancer([0]);
   $("abysses").onclick = () => lancer([1]);
   $("arreter").onclick = () => { stop = true; dire("Arrêt demandé…"); };
