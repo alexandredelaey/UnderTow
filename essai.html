@@ -167,13 +167,13 @@
   }
 
   async function jouer(essai, niveau, r, ctx) {
-    const { jeton, nb, de, fin, filtre } = ctx;
+    const { jeton, nb, de, fin } = ctx;
     const vus = new Set();
     const annee = x => +String(x.album?.release_date || "").slice(0, 4) || 0;
     const dansPeriode = x => !de || (annee(x) >= de && annee(x) <= fin);
     const spotify = async (q, offset) => { essai.recherches++; const items = await chercher(jeton, q, offset); await pause(100); return items; };
     const ajouter = (t, motif, note) => {
-      const cleTitre = court(t.name) + "|" + nomGroupe(t.artists[0].name);
+      const cleTitre = court(t.name); // une seule version d'un même morceau
       if (vus.has(cleTitre)) return false;
       vus.add(cleTitre);
       const garde = { titre: t.name, artiste: t.artists.map(a => a.name).join(", "), annee: annee(t) || "?", note, motif: String(motif || ""), url: `https://open.spotify.com/track/${encodeURIComponent(t.id)}` };
@@ -214,18 +214,10 @@
       const garder = items => items.filter(x => x.artists.some(a => nomGroupe(a.name) === nomGroupe(artiste)) && !eviter.has(court(x.name)));
       const base = `artist:"${artiste}"`;
       const memeAlbum = x => { const a = court(x.album?.name || ""), b = court(album); return !!a && !!b && (a.includes(b) || b.includes(a)); };
-      // L'album sert de preuve d'identité : il écarte les homonymes et les groupes inventés
+      // Seul l'album cité fournit des titres : il porte le thème et écarte les homonymes
       const surAlbum = album ? garder(await spotify(`${base} album:"${album}"`)).filter(memeAlbum) : [];
-      let items = surAlbum, admis = surAlbum.filter(dansPeriode), via = "album";
-      if (!admis.length && connu && !stop) {
-        // Groupe connu : on saute les premiers résultats, supposés les plus écoutés
-        const saut = 20 + 10 * Math.floor(Math.random() * 3);
-        items = garder(await spotify(base + filtre, saut)); via = `après les ${saut} premiers résultats`;
-        if (!items.length && !stop) { items = garder(await spotify(base + filtre)); via = "premiers résultats"; }
-        admis = items.filter(dansPeriode);
-      }
-      admis.sort(() => Math.random() - .5);
-      const note = connu ? `artiste connu, ${via}` : "";
+      const admis = surAlbum.filter(dansPeriode).sort(() => Math.random() - .5);
+      const note = connu ? "artiste connu" : "";
       if (!admis.length) {
         const horsPeriode = surAlbum.length > 0;
         if (horsPeriode) essai.horsPeriode++;
@@ -270,7 +262,7 @@
         const essai = { cle: String(rang), rang, nom: niveau.nom, groupes: !!niveau.groupes, trouves: [], absents: [], ecartes: [], evidents: [], annees: null, origine: "", recherches: 0, verifies: 0, souples: 0, horsPeriode: 0 };
         essais.set(essai.cle, essai); colonne(essai);
         dire(`${essai.nom} : Gemini compose…`);
-        const demandes = Math.ceil(nb * 1.5);
+        const demandes = niveau.groupes ? nb * 2 : Math.ceil(nb * 1.5);
         const consigne = niveau.groupes
           ? `{"yearMin":null,"yearMax":null,"evidents":["string"],"sources":[{"artist":"string","known":false,"album":"string","avoid":["string"],"reason":"lien concret avec la demande, 12 mots maximum, en français"}]}
 D'abord, liste dans "evidents" les artistes ou groupes qu'un auditeur occasionnel associe spontanément à la demande.
@@ -299,7 +291,7 @@ Demande : ${theme || "(image uniquement)"}` }];
           const [d, f] = essai.annees || [0, 0];
           essai.relances = r.relances; essai.duree = r.duree; essai.proposes = r.titres.length;
           resumer(essai);
-          await jouer(essai, niveau, r, { jeton, nb, de: d, fin: f, filtre: d ? ` year:${d}-${f}` : "" });
+          await jouer(essai, niveau, r, { jeton, nb, de: d, fin: f });
         } catch (e) {
           // Un essai en échec n'empêche pas les suivants, sauf si Spotify ne répond plus
           echecs++;
